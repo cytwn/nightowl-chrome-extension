@@ -113,6 +113,8 @@ $ExcludedExactFiles = @(
   'CHROMEWEBSTORE.md',
   'README.md',
   'CHANGELOG.md',
+  'LAPTOP-HANDOFF.md',
+  'LAPTOP-PROMPT.txt',
   'tsconfig.json',
   'package.json',
   'package-lock.json'

@@ -3,6 +3,16 @@
 
   const utils = (root.NightOwlShared && root.NightOwlShared.scheduleUtils)
     || (typeof require === 'function' ? require('./schedule-utils.js') : null);
+  const i18n = root.NightOwlI18n
+    || (root.NightOwlShared && root.NightOwlShared.i18n)
+    || (typeof require === 'function' ? require('./i18n.js') : null);
+
+  function sanitizeLanguage(code, fallback = 'zh-TW') {
+    const valid = i18n && i18n.VALID_CODES;
+    if (typeof code === 'string' && valid && valid.has(code)) return code;
+    if (typeof fallback === 'string' && valid && valid.has(fallback)) return fallback;
+    return 'zh-TW';
+  }
 
   function clamp(val, min, max, fallback) {
     const num = Number(val);
@@ -55,6 +65,7 @@
   function createDefaultSettings() {
     return {
       enabled: true,
+      language: 'zh-TW',
       dnd: false,
       soundEnabled: true,
       soundVolume: 0.7,
@@ -213,6 +224,7 @@
   function sanitizeSettings(input, current) {
     const base = current ? Object.assign(createDefaultSettings(), current) : createDefaultSettings();
     if (!input || typeof input !== 'object') {
+      base.language = sanitizeLanguage(base.language, 'zh-TW');
       base.owlSize = Math.round(clamp(base.owlSize, 72, 260, 130));
       base.sleep = sanitizeSleepSettings(base.sleep);
       return base;
@@ -223,6 +235,10 @@
 
     const merged = {
       enabled: input.enabled !== undefined ? Boolean(input.enabled) : Boolean(base.enabled),
+      language: sanitizeLanguage(
+        input.language !== undefined ? input.language : base.language,
+        sanitizeLanguage(base.language, 'zh-TW')
+      ),
       dnd: input.dnd !== undefined ? Boolean(input.dnd) : Boolean(base.dnd),
       soundEnabled: input.soundEnabled !== undefined ? Boolean(input.soundEnabled) : Boolean(base.soundEnabled),
       soundVolume: Number(clamp(

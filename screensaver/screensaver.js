@@ -9,6 +9,7 @@
   const stage = document.getElementById('screensaver-stage');
   const api = globalThis.NightOwlScreensaver;
   const Shared = globalThis.NightOwlShared || {};
+  const I18n = globalThis.NightOwlI18n || Shared.i18n || null;
   if (!stage || !api || !api.createScreensaverController) return;
 
   const params = new URLSearchParams(location.search);
@@ -37,18 +38,48 @@
     }
   }
 
-  const displayBadge = totalDisplays > 1
-    ? `螢幕 ${displayNum} / ${totalDisplays} · 多螢幕同步守護中（按 Esc 全部解除）`
-    : '';
+  async function init() {
+    let rawLang = 'zh-TW';
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        const res = await chrome.storage.local.get(['settings']);
+        if (res && res.settings && res.settings.language) {
+          rawLang = res.settings.language;
+        }
+      }
+    } catch (_err) {
+      // Fall back to default zh-TW
+    }
 
-  const ctrl = api.createScreensaverController(stage, {
-    onClose: () => {
-      void closeAllDisplays();
-    },
-  });
+    const lang = I18n && I18n.normalizeLang ? I18n.normalizeLang(rawLang) : rawLang;
+    if (document.documentElement) {
+      document.documentElement.lang = lang;
+      if (I18n && I18n.isRtl) {
+        document.documentElement.dir = I18n.isRtl(lang) ? 'rtl' : 'ltr';
+      }
+    }
+    if (I18n && I18n.t) {
+      document.title = I18n.t(lang, 'screensaverPageTitle');
+    }
 
-  ctrl.open(false, sceneIdx, {
-    displayBadge,
-    isStandaloneWindow: true,
-  });
+    const displayBadge = totalDisplays > 1
+      ? (I18n && I18n.t
+        ? I18n.t(lang, 'ssMultiBadge', { num: displayNum, total: totalDisplays })
+        : `螢幕 ${displayNum} / ${totalDisplays} · 多螢幕同步守護中（按 Esc 全部解除）`)
+      : '';
+
+    const ctrl = api.createScreensaverController(stage, {
+      onClose: () => {
+        void closeAllDisplays();
+      },
+    });
+
+    ctrl.open(false, sceneIdx, {
+      lang,
+      displayBadge,
+      isStandaloneWindow: true,
+    });
+  }
+
+  void init();
 })();

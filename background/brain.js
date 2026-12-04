@@ -5,6 +5,7 @@
   const constants = shared.constants || (typeof require === 'function' ? require('../shared/constants.js') : {});
   const utils = shared.scheduleUtils || (typeof require === 'function' ? require('../shared/schedule-utils.js') : {});
   const schema = shared.storageSchema || (typeof require === 'function' ? require('../shared/storage-schema.js') : {});
+  const i18n = root.NightOwlI18n || shared.i18n || (typeof require === 'function' ? require('../shared/i18n.js') : null);
 
   const EVENT_PRIORITY = {
     bedtime: 6,
@@ -542,12 +543,19 @@
     return Math.max(0, Math.floor((nowMs - runtime.openStartedAt) / 1000));
   }
 
-  function formatCompactPlatformDur(seconds) {
+  function formatCompactPlatformDur(seconds, lang = 'zh-TW') {
     const totalMin = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
-    if (totalMin < 60) return `${totalMin}分`;
+    const code = i18n && i18n.normalizeLang ? i18n.normalizeLang(lang) : 'zh-TW';
+    if (code === 'zh-TW' || !i18n) {
+      if (totalMin < 60) return `${totalMin}分`;
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return m > 0 ? `${h}時${m}分` : `${h}小時`;
+    }
+    if (totalMin < 60) return i18n.t(code, 'fmtCompactMin', { m: totalMin });
     const h = Math.floor(totalMin / 60);
     const m = totalMin % 60;
-    return m > 0 ? `${h}時${m}分` : `${h}小時`;
+    return m > 0 ? i18n.t(code, 'fmtCompactHM', { h, m }) : i18n.t(code, 'fmtCompactH', { h });
   }
 
   function buildDailySummary(runtime, settingsOrNow, maybeNowMs) {
@@ -559,6 +567,10 @@
       settings = settingsOrNow || null;
       if (typeof maybeNowMs === 'number') nowMs = maybeNowMs;
     }
+
+    const lang = i18n && i18n.normalizeLang
+      ? i18n.normalizeLang(settings && settings.language)
+      : 'zh-TW';
 
     const stats = (runtime && runtime.dailyStats)
       ? runtime.dailyStats
@@ -585,20 +597,52 @@
       : ['codex', 'gemini', 'claude'];
     const shortNames = { codex: 'Codex', gemini: 'Gemini', claude: 'Claude' };
 
-    const line1 = allSitesEnabled
-      ? `總活躍時間：${utils.formatDuration(totalActiveSec)}（AI ${formatCompactPlatformDur(aiSec)} · 一般瀏覽 ${formatCompactPlatformDur(generalSec)}）｜離席休息 ${awayBreaks} 次`
-      : `AI 專注時間：${utils.formatDuration(aiSec)}｜離席休息 ${awayBreaks} 次`;
+    let line1;
+    let line2;
+    let line3;
+    if (lang === 'zh-TW' || !i18n) {
+      line1 = allSitesEnabled
+        ? `總活躍時間：${utils.formatDuration(totalActiveSec)}（AI ${formatCompactPlatformDur(aiSec)} · 一般瀏覽 ${formatCompactPlatformDur(generalSec)}）｜離席休息 ${awayBreaks} 次`
+        : `AI 專注時間：${utils.formatDuration(aiSec)}｜離席休息 ${awayBreaks} 次`;
 
-    const aiParts = order.map((pid) => {
-      const sec = pSec[pid] || 0;
-      const cnt = prompts[pid] || 0;
-      return `${shortNames[pid] || pid} ${formatCompactPlatformDur(sec)} (${cnt}次)`;
-    });
-    const line2 = `AI 實戰：${aiParts.join(' · ')}`;
+      const aiParts = order.map((pid) => {
+        const sec = pSec[pid] || 0;
+        const cnt = prompts[pid] || 0;
+        return `${shortNames[pid] || pid} ${formatCompactPlatformDur(sec)} (${cnt}次)`;
+      });
+      line2 = `AI 實戰：${aiParts.join(' · ')}`;
 
-    const line3 = pomodorosCompleted > 0
-      ? `完成計時：${timersCompleted} 次（含 ${pomodorosCompleted} 🍅）`
-      : `完成計時：${timersCompleted} 次`;
+      line3 = pomodorosCompleted > 0
+        ? `完成計時：${timersCompleted} 次（含 ${pomodorosCompleted} 🍅）`
+        : `完成計時：${timersCompleted} 次`;
+    } else {
+      line1 = allSitesEnabled
+        ? i18n.t(lang, 'sumLine1All', {
+          total: utils.formatDuration(totalActiveSec, lang),
+          ai: formatCompactPlatformDur(aiSec, lang),
+          gen: formatCompactPlatformDur(generalSec, lang),
+          away: awayBreaks,
+        })
+        : i18n.t(lang, 'sumLine1AI', {
+          ai: utils.formatDuration(aiSec, lang),
+          away: awayBreaks,
+        });
+
+      const aiParts = order.map((pid) => {
+        const sec = pSec[pid] || 0;
+        const cnt = prompts[pid] || 0;
+        return i18n.t(lang, 'sumPlatItem', {
+          name: shortNames[pid] || pid,
+          dur: formatCompactPlatformDur(sec, lang),
+          cnt,
+        });
+      });
+      line2 = i18n.t(lang, 'sumLine2', { parts: aiParts.join(' · ') });
+
+      line3 = pomodorosCompleted > 0
+        ? i18n.t(lang, 'sumLine3Pomo', { total: timersCompleted, pomo: pomodorosCompleted })
+        : i18n.t(lang, 'sumLine3Plain', { total: timersCompleted });
+    }
 
     const lines = [line1, line2, line3];
     const openedSec = getOpenedSeconds(runtime, nowMs);

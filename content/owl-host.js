@@ -72,6 +72,9 @@
     onToggleEdgeAutoHide: (enabled) => {
       void updateSettings({ edgeAutoHide: enabled });
     },
+    onToggleSound: (nextEnabled) => {
+      void updateSettings({ soundEnabled: nextEnabled });
+    },
     onHideHost: (hostname) => {
       const prev = (state && state.settings && Array.isArray(state.settings.hiddenHosts))
         ? state.settings.hiddenHosts.slice()
@@ -93,7 +96,12 @@
     onOpenOptions: async () => {
       const res = await triggerAction('open_options');
       if (!res || !res.ok) {
-        renderer.showToast('請點工具列夜梟圖示 → 齒輪開啟完整設定');
+        const i18nApi = root.NightOwlI18n || (shared && shared.i18n);
+        const lang = (state && state.settings && state.settings.language) || 'zh-TW';
+        const msg = i18nApi && i18nApi.t
+          ? i18nApi.t(lang, 'owlToastOpenOptions')
+          : '請點工具列夜梟圖示 → 齒輪開啟完整設定';
+        renderer.showToast(msg);
       }
     },
   });
@@ -235,9 +243,10 @@
       return;
     }
     if (e.button !== 0) return;
-    // Ignore if press started on resize handle or quick screensaver button
+    // Ignore if press started on resize handle or quick exterior buttons
     if (e.target === renderer.resizeHandle || renderer.resizeHandle.contains(e.target)) return;
     if (renderer.ssQuickBtn && (e.target === renderer.ssQuickBtn || renderer.ssQuickBtn.contains(e.target))) return;
+    if (renderer.muteQuickBtn && (e.target === renderer.muteQuickBtn || renderer.muteQuickBtn.contains(e.target))) return;
 
     moveDrag = {
       pointerId: e.pointerId,
@@ -419,6 +428,9 @@
 
   function shouldShowOnThisPage(st) {
     if (!st || st.enabled === false) return false;
+    const isAiSite = Boolean(shared.detectPlatformFromHost && shared.detectPlatformFromHost(hostLower));
+    const isLocalDemo = (hostLower === '127.0.0.1' || hostLower === 'localhost') && location.pathname.startsWith('/demo/');
+    if (!isAiSite && !isLocalDemo && st.allSitesEnabled === false) return false;
     const hidden = Array.isArray(st.hiddenHosts) ? st.hiddenHosts : [];
     return !hidden.includes(hostLower);
   }
@@ -432,8 +444,12 @@
     const visible = shouldShowOnThisPage(st);
     hostEl.style.display = visible ? '' : 'none';
     if (!visible) {
-      renderer.stopFlight();
-      renderer.clearActiveCard();
+      if (renderer.cancelEventScene) {
+        renderer.cancelEventScene();
+      } else {
+        renderer.stopFlight();
+        renderer.clearActiveCard();
+      }
       return;
     }
 
@@ -457,7 +473,16 @@
         renderer.runEventScene(ev, state);
       }
     } else if (!ev) {
-      renderer.clearActiveCard();
+      if (lastSeenEventId !== null) {
+        lastSeenEventId = null;
+        if (renderer.cancelEventScene) {
+          renderer.cancelEventScene();
+        } else {
+          renderer.clearActiveCard();
+        }
+      } else {
+        renderer.clearActiveCard();
+      }
       scheduleEdgeTuck();
     }
   }

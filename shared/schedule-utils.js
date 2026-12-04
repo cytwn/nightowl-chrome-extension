@@ -3,6 +3,15 @@
 
   const WEEKDAYS_ZH = '日一二三四五六';
 
+  const i18n = root.NightOwlI18n
+    || (root.NightOwlShared && root.NightOwlShared.i18n)
+    || (typeof require === 'function' ? require('./i18n.js') : null);
+
+  function resolveLang(lang) {
+    if (!lang) return 'zh-TW';
+    return i18n && typeof i18n.normalizeLang === 'function' ? i18n.normalizeLang(lang) : 'zh-TW';
+  }
+
   function pad2(n) {
     return String(Math.floor(Math.max(0, n))).padStart(2, '0');
   }
@@ -321,88 +330,132 @@
     return `${pad2(h)}:${pad2(m)}`;
   }
 
-  /**
-   * Format human-readable Traditional Chinese duration (floor to minutes).
-   */
-  function formatDuration(seconds) {
-    const totalMin = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
+  function formatMinutesHM(totalMin, lang = 'zh-TW') {
     const h = Math.floor(totalMin / 60);
     const m = totalMin % 60;
-    if (h > 0 && m > 0) return `${h} 小時 ${m} 分`;
-    if (h > 0) return `${h} 小時`;
-    return `${m} 分`;
+    const code = resolveLang(lang);
+    if (code === 'zh-TW' || !i18n) {
+      if (h > 0 && m > 0) return `${h} 小時 ${m} 分`;
+      if (h > 0) return `${h} 小時`;
+      return `${m} 分`;
+    }
+    if (h > 0 && m > 0) return i18n.t(code, 'fmtDurHM', { h, m });
+    if (h > 0) return i18n.t(code, 'fmtDurH', { h });
+    return i18n.t(code, 'fmtDurM', { m });
+  }
+
+  /**
+   * Format human-readable duration (floor to minutes).
+   */
+  function formatDuration(seconds, lang = 'zh-TW') {
+    const totalMin = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
+    return formatMinutesHM(totalMin, lang);
   }
 
   /**
    * Format rounded duration (matching owl_core.fmt_long).
    */
-  function formatLongDuration(seconds) {
+  function formatLongDuration(seconds, lang = 'zh-TW') {
     const totalMin = Math.round(Math.max(0, Number(seconds) || 0) / 60);
-    const h = Math.floor(totalMin / 60);
-    const m = totalMin % 60;
-    if (h > 0 && m > 0) return `${h} 小時 ${m} 分`;
-    if (h > 0) return `${h} 小時`;
-    return `${m} 分`;
+    return formatMinutesHM(totalMin, lang);
   }
 
   /**
-   * Format local time with Traditional Chinese time-of-day tag.
+   * Format local time with localized time-of-day tag.
    */
-  function formatAmPm(epochMs) {
+  function formatAmPm(epochMs, lang = 'zh-TW') {
     const d = new Date(epochMs);
     const h = d.getHours();
     const m = d.getMinutes();
-    const tag =
-      h < 5 ? '凌晨' :
-      h < 12 ? '上午' :
-      h < 13 ? '中午' :
-      h < 18 ? '下午' : '晚上';
+    const idx =
+      h < 5 ? 0 :
+      h < 12 ? 1 :
+      h < 13 ? 2 :
+      h < 18 ? 3 : 4;
     const h12 = h % 12 || 12;
-    return `${tag} ${h12}:${pad2(m)}`;
+    const mm = pad2(m);
+    const code = resolveLang(lang);
+    if (code === 'zh-TW' || !i18n) {
+      const tags = ['凌晨', '上午', '中午', '下午', '晚上'];
+      return `${tags[idx]} ${h12}:${mm}`;
+    }
+    const tags = i18n.getDayTags(code);
+    const tag = tags[idx] !== undefined ? tags[idx] : '';
+    return i18n.t(code, 'fmtClockAmPm', {
+      tag,
+      h12,
+      mm,
+      hhmm: `${pad2(h)}:${mm}`,
+    });
   }
 
   /**
    * Format reset timestamp relative to now (same day vs weekday).
    */
-  function formatWhen(targetMs, nowMs = Date.now()) {
+  function formatWhen(targetMs, nowMs = Date.now(), lang = 'zh-TW') {
     const a = new Date(targetMs);
     const b = new Date(nowMs);
+    const code = resolveLang(lang);
     if (
       a.getFullYear() === b.getFullYear() &&
       a.getMonth() === b.getMonth() &&
       a.getDate() === b.getDate()
     ) {
-      return formatAmPm(targetMs);
+      return formatAmPm(targetMs, code);
     }
-    return `週${WEEKDAYS_ZH[a.getDay()]} ${pad2(a.getHours())}:${pad2(a.getMinutes())}`;
+    const hhmm = `${pad2(a.getHours())}:${pad2(a.getMinutes())}`;
+    if (code === 'zh-TW' || !i18n) {
+      return `週${WEEKDAYS_ZH[a.getDay()]} ${hhmm}`;
+    }
+    const weekdays = i18n.getWeekdays(code);
+    const weekday = weekdays[a.getDay()] || WEEKDAYS_ZH[a.getDay()];
+    return i18n.t(code, 'fmtWeekdayShort', { weekday, hhmm });
   }
 
   /**
    * Format reset countdown string ("還有 X 小時 Y 分" / "已重置").
    */
-  function formatResetCountdown(resetsAtMs, nowMs = Date.now()) {
+  function formatResetCountdown(resetsAtMs, nowMs = Date.now(), lang = 'zh-TW') {
     if (typeof resetsAtMs !== 'number' || !Number.isFinite(resetsAtMs)) return '';
+    const code = resolveLang(lang);
     const diffSec = (resetsAtMs - nowMs) / 1000;
-    if (diffSec <= 0) return '已重置';
-    return `${formatWhen(resetsAtMs, nowMs)} 重置（還有 ${formatLongDuration(diffSec)}）`;
+    if (code === 'zh-TW' || !i18n) {
+      if (diffSec <= 0) return '已重置';
+      return `${formatWhen(resetsAtMs, nowMs, 'zh-TW')} 重置（還有 ${formatLongDuration(diffSec, 'zh-TW')}）`;
+    }
+    if (diffSec <= 0) return i18n.t(code, 'fmtResetFullNow');
+    return i18n.t(code, 'fmtResetFull', {
+      when: formatWhen(resetsAtMs, nowMs, code),
+      dur: formatLongDuration(diffSec, code),
+    });
   }
 
   /**
    * Format relative freshness ("剛剛" / "X 分鐘前" / "X 小時前" / "X 天前").
    */
-  function formatAgo(seconds) {
+  function formatAgo(seconds, lang = 'zh-TW') {
     const s = Math.max(0, Number(seconds) || 0);
-    if (s < 90) return '剛剛';
-    if (s < 3600) return `${Math.floor(s / 60)} 分鐘前`;
-    if (s < 86400) return `${Math.floor(s / 3600)} 小時前`;
-    return `${Math.floor(s / 86400)} 天前`;
+    const code = resolveLang(lang);
+    if (code === 'zh-TW' || !i18n) {
+      if (s < 90) return '剛剛';
+      if (s < 3600) return `${Math.floor(s / 60)} 分鐘前`;
+      if (s < 86400) return `${Math.floor(s / 3600)} 小時前`;
+      return `${Math.floor(s / 86400)} 天前`;
+    }
+    if (s < 90) return i18n.t(code, 'fmtJustNow');
+    if (s < 3600) return i18n.t(code, 'fmtMinsAgo', { n: Math.floor(s / 60) });
+    if (s < 86400) return i18n.t(code, 'fmtHoursAgo', { n: Math.floor(s / 3600) });
+    return i18n.t(code, 'fmtDaysAgo', { n: Math.floor(s / 86400) });
   }
 
   /**
    * Format upcoming bedtime display label ("今晚 23:00" / "明天凌晨 00:00" / "明晚 23:00").
    */
-  function formatNextBedtimeLabel(nextEpochMs, nowMs = Date.now()) {
-    if (typeof nextEpochMs !== 'number' || !Number.isFinite(nextEpochMs)) return '已關閉';
+  function formatNextBedtimeLabel(nextEpochMs, nowMs = Date.now(), lang = 'zh-TW') {
+    const code = resolveLang(lang);
+    if (typeof nextEpochMs !== 'number' || !Number.isFinite(nextEpochMs)) {
+      return (code === 'zh-TW' || !i18n) ? '已關閉' : i18n.t(code, 'fmtNextBedOff');
+    }
     const target = new Date(nextEpochMs);
     const now = new Date(nowMs);
     const hhmm = `${pad2(target.getHours())}:${pad2(target.getMinutes())}`;
@@ -411,18 +464,31 @@
       target.getMonth() === now.getMonth() &&
       target.getDate() === now.getDate();
 
-    if (sameDay) {
-      return target.getHours() < 5 ? `今天凌晨 ${hhmm}` : `今晚 ${hhmm}`;
-    }
     const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const isTomorrow =
       target.getFullYear() === tomorrow.getFullYear() &&
       target.getMonth() === tomorrow.getMonth() &&
       target.getDate() === tomorrow.getDate();
-    if (isTomorrow) {
-      return target.getHours() < 5 ? `今晚（隔日凌晨 ${hhmm}）` : `明晚 ${hhmm}`;
+
+    if (code === 'zh-TW' || !i18n) {
+      if (sameDay) {
+        return target.getHours() < 5 ? `今天凌晨 ${hhmm}` : `今晚 ${hhmm}`;
+      }
+      if (isTomorrow) {
+        return target.getHours() < 5 ? `今晚（隔日凌晨 ${hhmm}）` : `明晚 ${hhmm}`;
+      }
+      return `週${WEEKDAYS_ZH[target.getDay()]} ${hhmm}`;
     }
-    return `週${WEEKDAYS_ZH[target.getDay()]} ${hhmm}`;
+
+    if (sameDay) {
+      return i18n.t(code, target.getHours() < 5 ? 'fmtNextBedTodayEarly' : 'fmtNextBedTonight', { hhmm });
+    }
+    if (isTomorrow) {
+      return i18n.t(code, target.getHours() < 5 ? 'fmtNextBedTomorrowEarly' : 'fmtNextBedTomorrow', { hhmm });
+    }
+    const weekdays = i18n.getWeekdays(code);
+    const weekday = weekdays[target.getDay()] || WEEKDAYS_ZH[target.getDay()];
+    return i18n.t(code, 'fmtNextBedWeekday', { weekday, hhmm });
   }
 
   const scheduleUtils = Object.freeze({

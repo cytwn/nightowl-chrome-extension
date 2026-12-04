@@ -13,6 +13,28 @@
     return root.NightOwlShared || {};
   }
 
+  function i18n() {
+    return root.NightOwlI18n || shared().i18n || null;
+  }
+
+  function t(lang, key, params) {
+    const api = i18n();
+    if (api && api.t) return api.t(lang, key, params);
+    return String(key);
+  }
+
+  function normalizeLang(code) {
+    const api = i18n();
+    return api && api.normalizeLang ? api.normalizeLang(code) : (code || 'zh-TW');
+  }
+
+  function applyRtlDir(node, lang) {
+    const api = i18n();
+    if (node && api && api.isRtl) {
+      node.setAttribute('dir', api.isRtl(lang) ? 'rtl' : 'ltr');
+    }
+  }
+
   function flightApi() {
     return root.NightOwlFlight;
   }
@@ -44,6 +66,8 @@
     moon: [['path', { d: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' }]],
     dock: [['rect', { x: '3', y: '4', width: '18', height: '16', rx: '2' }], ['line', { x1: '15', y1: '4', x2: '15', y2: '20' }]],
     screensaver: [['rect', { x: '2', y: '3', width: '20', height: '14', rx: '2' }], ['line', { x1: '8', y1: '21', x2: '16', y2: '21' }], ['line', { x1: '12', y1: '17', x2: '12', y2: '21' }]],
+    volumeOn: [['polygon', { points: '11 5 6 9 2 9 2 15 6 15 11 19 11 5' }], ['path', { d: 'M15.54 8.46a5 5 0 0 1 0 7.07' }], ['path', { d: 'M19.07 4.93a10 10 0 0 1 0 14.14' }]],
+    volumeOff: [['polygon', { points: '11 5 6 9 2 9 2 15 6 15 11 19 11 5' }], ['line', { x1: '23', y1: '9', x2: '17', y2: '15' }], ['line', { x1: '17', y1: '9', x2: '23', y2: '15' }]],
     size: [['polyline', { points: '15 3 21 3 21 9' }], ['polyline', { points: '9 21 3 21 3 15' }], ['line', { x1: '21', y1: '3', x2: '14', y2: '10' }], ['line', { x1: '3', y1: '21', x2: '10', y2: '14' }]],
     eyeOff: [['path', { d: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94' }], ['path', { d: 'M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19' }], ['line', { x1: '1', y1: '1', x2: '23', y2: '23' }]],
     settings: [['circle', { cx: '12', cy: '12', r: '3' }], ['path', { d: 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z' }]],
@@ -377,6 +401,71 @@
       opacity: 0.35;
     }
 
+    /* ---- Quick Mute Trigger Button (Owl Exterior Mid-Right) ---- */
+    .no-mute-quick-btn {
+      position: absolute;
+      top: 49px;
+      right: -6px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(30, 42, 72, 0.86);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      color: #F8FAFC;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.84;
+      transform: scale(0.96);
+      transition: opacity 0.16s ease, transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+      pointer-events: auto;
+      z-index: 4;
+    }
+    .no-owl-wrap:hover .no-mute-quick-btn {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .no-mute-quick-btn:hover {
+      background: #141E38;
+      border-color: #F5B841;
+      color: #FDE68A;
+      transform: scale(1.12);
+      box-shadow: 0 3px 10px rgba(245, 184, 65, 0.35), 0 2px 6px rgba(15, 23, 42, 0.35);
+    }
+    .no-mute-quick-btn.is-muted {
+      background: rgba(180, 52, 52, 0.92);
+      border-color: rgba(254, 226, 226, 0.96);
+      color: #FEF2F2;
+      opacity: 0.96;
+    }
+    .no-mute-quick-btn.is-muted:hover {
+      background: rgba(153, 27, 27, 0.98);
+      border-color: #FECACA;
+      color: #FFFFFF;
+      transform: scale(1.12);
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.36), 0 2px 6px rgba(15, 23, 42, 0.35);
+    }
+    .no-mute-quick-btn:active {
+      transform: scale(0.95);
+    }
+    .no-mute-quick-btn:focus-visible {
+      outline: 2px solid #F5B841;
+      outline-offset: 2px;
+      opacity: 1;
+    }
+    .no-owl-wrap.dragging .no-mute-quick-btn,
+    .no-owl-wrap.resizing .no-mute-quick-btn {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .no-owl-wrap.edge-tucked-right:not(:hover) .no-mute-quick-btn,
+    .no-owl-wrap.edge-tucked-left:not(:hover) .no-mute-quick-btn {
+      opacity: 0.35;
+    }
+
     /* ---- Foot Status Pill ---- */
     .no-foot-pill {
       margin-top: 2px;
@@ -691,6 +780,16 @@
     }
     .no-menu-item:hover {
       background: var(--no-hover);
+    }
+    .no-menu[dir="rtl"] .no-menu-item {
+      text-align: right;
+    }
+    .no-info-bubble[dir="rtl"] .no-info-updated {
+      text-align: left;
+    }
+    .no-info-bubble[dir="rtl"] .no-meter-sub {
+      margin-left: auto;
+      margin-right: 4px;
     }
     .no-menu-item.danger {
       color: var(--no-danger);
@@ -1022,8 +1121,8 @@
     // Exterior Top-Right Quick Screensaver Button (1-click instant protect)
     const ssQuickBtn = el('button', 'no-ss-quick-btn');
     ssQuickBtn.type = 'button';
-    ssQuickBtn.title = '一鍵啟動貓頭鷹螢幕保護模式';
-    ssQuickBtn.setAttribute('aria-label', '立即啟動貓頭鷹螢幕保護模式');
+    ssQuickBtn.title = t('zh-TW', 'owlMiniScreensaverTitle');
+    ssQuickBtn.setAttribute('aria-label', t('zh-TW', 'owlMiniScreensaverTitle'));
     ssQuickBtn.appendChild(makeMenuIcon('screensaver', 12));
     ssQuickBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -1034,8 +1133,28 @@
       triggerScreensaver(true);
     });
 
-    owlBody.append(haloEl, owlImg, platBadge, batPill, ssQuickBtn, resizeHandle, sizeTip);
-    const footPill = el('div', 'no-foot-pill', '開 00:00');
+    // Exterior Mid-Right Quick Mute Button (Library / Meeting 1-click mute)
+    const muteQuickBtn = el('button', 'no-mute-quick-btn');
+    muteQuickBtn.type = 'button';
+    muteQuickBtn.title = t('zh-TW', 'headerMuteTitle');
+    muteQuickBtn.setAttribute('aria-label', t('zh-TW', 'headerMuteTitle'));
+    muteQuickBtn.appendChild(makeMenuIcon('volumeOn', 12));
+    muteQuickBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    muteQuickBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const st = (latestState && latestState.settings) || {};
+      const lang = getLang(latestState);
+      const isCurrentlyEnabled = st.soundEnabled !== false;
+      const next = !isCurrentlyEnabled;
+      if (callbacks.onToggleSound) callbacks.onToggleSound(next);
+      showToast(t(lang, next ? 'toastUnmuted' : 'toastMuted'));
+    });
+
+    owlBody.append(haloEl, owlImg, platBadge, batPill, ssQuickBtn, muteQuickBtn, resizeHandle, sizeTip);
+    const footPill = el('div', 'no-foot-pill', t('zh-TW', 'owlFootOpen', { clock: '00:00' }));
     owlWrap.append(owlBody, footPill);
     stage.appendChild(owlWrap);
 
@@ -1081,6 +1200,8 @@
     let activeCard = null;
     let activeCardTimer = null;
     let sceneRunning = false;
+    let returningHome = false;
+    let hootTimerId = null;
     let lastRoute = null;
     let activeFlight = null;
     let flightIdleMode = null; // { kind: 'yawn'|'wiggle', startMs, pose, size, eye }
@@ -1099,6 +1220,34 @@
     let lastInfoBubbleRenderMs = 0;
     let toastTimer = null;
     let lastOwlImgSrc = '';
+    let lastMuteUiKey = '';
+    let lastQuickLang = '';
+
+    function getLang(stateObj) {
+      const st = (stateObj && stateObj.settings) || (latestState && latestState.settings) || {};
+      return normalizeLang(st.language);
+    }
+
+    function syncQuickButtonsUi(soundEnabled, lang) {
+      const muted = soundEnabled === false;
+      const muteKey = `${muted ? '1' : '0'}:${lang}`;
+      if (muteKey !== lastMuteUiKey) {
+        lastMuteUiKey = muteKey;
+        muteQuickBtn.classList.toggle('is-muted', muted);
+        muteQuickBtn.textContent = '';
+        muteQuickBtn.appendChild(makeMenuIcon(muted ? 'volumeOff' : 'volumeOn', 12));
+        const muteTitle = t(lang, muted ? 'headerUnmuteTitle' : 'headerMuteTitle');
+        muteQuickBtn.title = muteTitle;
+        muteQuickBtn.setAttribute('aria-label', muteTitle);
+        muteQuickBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+      }
+      if (lang !== lastQuickLang) {
+        lastQuickLang = lang;
+        const ssTitle = t(lang, 'owlMiniScreensaverTitle');
+        ssQuickBtn.title = ssTitle;
+        ssQuickBtn.setAttribute('aria-label', ssTitle);
+      }
+    }
 
     // Preload flight poses for smooth frame swaps
     function preloadColor(color) {
@@ -1156,6 +1305,15 @@
       footPill.style.fontSize = `${footFont}px`;
       footPill.style.padding = `${Math.max(2, Math.round(2 * scale))}px ${Math.max(7, Math.round(9 * Math.sqrt(scale)))}px`;
 
+      // Exterior quick buttons scaling & positioning
+      const quickBtnPx = S < 96 ? 20 : 24;
+      ssQuickBtn.style.width = `${quickBtnPx}px`;
+      ssQuickBtn.style.height = `${quickBtnPx}px`;
+      muteQuickBtn.style.width = `${quickBtnPx}px`;
+      muteQuickBtn.style.height = `${quickBtnPx}px`;
+      muteQuickBtn.style.top = `${Math.round(0.38 * S)}px`;
+      muteQuickBtn.style.right = '-6px';
+
       sizeTip.textContent = `${S}px`;
     }
 
@@ -1171,25 +1329,26 @@
       const sh = shared();
       const rt = (state && state.runtime) || {};
       const st = (state && state.settings) || {};
+      const lang = getLang(state);
       const timers = Array.isArray(rt.timers) ? rt.timers : [];
       const windowMs = ((sh.THRESHOLDS && sh.THRESHOLDS.TIMER_LABEL_WINDOW_SEC) || 600) * 1000;
-      const soon = timers.find((t) => t && t.at - nowMs >= 0 && t.at - nowMs <= windowMs);
+      const soon = timers.find((tm) => tm && tm.at - nowMs >= 0 && tm.at - nowMs <= windowMs);
       if (soon) {
         const leftSec = Math.max(0, Math.floor((soon.at - nowMs) / 1000));
         const m = Math.floor(leftSec / 60);
         const s = leftSec % 60;
-        let note = soon.note || '定時';
+        let note = soon.note || t(lang, 'owlFootTimerNote');
         if (note.length > 6) note = `${note.slice(0, 6)}…`;
         return `⏰ ${m}:${String(s).padStart(2, '0')} ${note}`;
       }
       const openedSec = rt.openStartedAt ? Math.max(0, Math.floor((nowMs - rt.openStartedAt) / 1000)) : 0;
-      const opened = `開 ${sh.formatClock ? sh.formatClock(openedSec) : '00:00'}`;
-      if (st.dnd) return `${opened}｜勿擾中`;
+      const opened = t(lang, 'owlFootOpen', { clock: sh.formatClock ? sh.formatClock(openedSec) : '00:00' });
+      if (st.dnd) return t(lang, 'owlFootDnd', { open: opened });
       const breakCands = [rt.breakNextAt, rt.breakSnoozeUntil].filter((v) => typeof v === 'number' && v > nowMs);
       if (breakCands.length > 0 && st.breakIntervalMin > 0) {
         const nextBreak = Math.min(...breakCands);
         const remMin = Math.max(1, Math.ceil((nextBreak - nowMs) / 60000));
-        return `${opened}｜休息倒數 ${sh.formatClock ? sh.formatClock(remMin * 60) : '00:00'}`;
+        return t(lang, 'owlFootBreak', { open: opened, clock: sh.formatClock ? sh.formatClock(remMin * 60) : '00:00' });
       }
       return opened;
     }
@@ -1217,7 +1376,10 @@
       const nowMs = Date.now();
       const st = (state && state.settings) || {};
       const sh = shared();
+      const lang = getLang(state);
       const ctx = getActivePlatformContext(state, nowMs);
+
+      syncQuickButtonsUi(st.soundEnabled !== false, lang);
 
       if (!owlWrap.classList.contains('resizing')) {
         const wantedSize = st.owlSize || 130;
@@ -1336,11 +1498,18 @@
       const st = (state && state.settings) || {};
       const usage = (state && state.usage) || {};
       const rt = (state && state.runtime) || {};
+      const lang = getLang(state);
       const ctx = getActivePlatformContext(state, nowMs);
       const pMeta = (sh.PLATFORMS && sh.PLATFORMS[ctx.pid]) || { name: 'GPT Codex', shortLabel: 'CX', color: '#10A37F' };
-      const qLabels = sh.QUALITY_LABELS || { exact_api: '實測', dom_sync: '頁面同步', unavailable: '待同步' };
+      const qLabels = {
+        exact_api: t(lang, 'qExactApi'),
+        dom_sync: t(lang, 'qDomSync'),
+        unavailable: t(lang, 'qUnavailable'),
+        manual: t(lang, 'qManual'),
+      };
       const qualityKey = ctx.snap ? ctx.snap.quality : 'unavailable';
 
+      applyRtlDir(infoBubble, lang);
       infoBubble.textContent = '';
 
       // 1. Header
@@ -1351,15 +1520,15 @@
       title.append(
         pBadge,
         el('span', '', pMeta.name + (ctx.snap && ctx.snap.accountLabel ? ` · ${ctx.snap.accountLabel}` : '')),
-        el('span', `no-tag ${qualityKey}`, qLabels[qualityKey] || '待同步')
+        el('span', `no-tag ${qualityKey}`, qLabels[qualityKey] || qLabels.unavailable)
       );
 
       const refreshBtn = el('button', 'no-mini-btn');
       refreshBtn.type = 'button';
-      refreshBtn.append(makeMenuIcon('refresh', 11), el('span', '', '更新'));
+      refreshBtn.append(makeMenuIcon('refresh', 11), el('span', '', t(lang, 'owlRefreshBtn')));
       refreshBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        showToast('正在更新用量…');
+        showToast(t(lang, 'owlRefreshing'));
         if (callbacks.onRefresh) callbacks.onRefresh();
       });
       head.append(title, refreshBtn);
@@ -1370,18 +1539,18 @@
       if (!ctx.snap || (ctx.fiveLeft === null && ctx.sevenUsed === null)) {
         const hint = (ctx.snap && ctx.snap.note)
           || (ctx.pid === 'gemini'
-            ? '開啟 Gemini「設定 → 用量限制」即可自動同步 5 小時與每週額度'
-            : `登入 ${pMeta.name} 後會自動讀取 5 小時與每週額度`);
+            ? t(lang, 'owlNoQuotaGemini')
+            : t(lang, 'owlNoQuotaOther', { plat: pMeta.name }));
         metersBox.appendChild(el('div', 'no-info-line', hint));
         if (ctx.pid === 'gemini') {
-          const syncBtn = el('button', 'no-mini-btn primary', '開啟 Gemini 用量頁同步');
+          const syncBtn = el('button', 'no-mini-btn primary', t(lang, 'owlOpenGeminiBtn'));
           syncBtn.type = 'button';
           syncBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (location.hostname.includes('gemini.google.com')) {
               const settingsBtn = document.querySelector('button[aria-label*="Settings"], button[aria-label*="設定"], a[href*="settings"]');
               if (settingsBtn) settingsBtn.click();
-              showToast('請在側邊欄開啟「設定 → 用量限制」');
+              showToast(t(lang, 'owlOpenGeminiToast'));
             } else {
               window.open('https://gemini.google.com/', '_blank', 'noopener');
             }
@@ -1395,9 +1564,9 @@
           const barColor = pct <= 15 ? '#DC2626' : (pct <= 40 ? '#D97706' : '#0D8A64');
           const mBlock = el('div', 'no-meter-block');
           const mHead = el('div', 'no-meter-head');
-          mHead.appendChild(el('span', 'no-meter-label', '5h 剩餘'));
+          mHead.appendChild(el('span', 'no-meter-label', t(lang, 'card5hLeft')));
           const resetStr = (ctx.snap.fiveHour && ctx.snap.fiveHour.resetsAt && sh.formatResetCountdown)
-            ? sh.formatResetCountdown(ctx.snap.fiveHour.resetsAt, nowMs)
+            ? sh.formatResetCountdown(ctx.snap.fiveHour.resetsAt, nowMs, lang)
             : '';
           if (resetStr) mHead.appendChild(el('span', 'no-meter-sub', resetStr));
           const valEl = el('span', 'no-meter-val', `${pct}%`);
@@ -1418,9 +1587,9 @@
           const wkColor = ctx.tier === 'orange' ? '#E8742A' : ((ctx.tier === 'red' || ctx.tier === 'red_halo') ? '#C62A32' : '#2B4C9B');
           const mBlock = el('div', 'no-meter-block');
           const mHead = el('div', 'no-meter-head');
-          mHead.appendChild(el('span', 'no-meter-label', '7d 已用'));
+          mHead.appendChild(el('span', 'no-meter-label', t(lang, 'card7dUsed')));
           const resetStr = (ctx.snap.sevenDay && ctx.snap.sevenDay.resetsAt && sh.formatWhen)
-            ? `${sh.formatWhen(ctx.snap.sevenDay.resetsAt, nowMs)} 重置`
+            ? t(lang, 'owlWeekReset', { when: sh.formatWhen(ctx.snap.sevenDay.resetsAt, nowMs, lang) })
             : '';
           if (resetStr) mHead.appendChild(el('span', 'no-meter-sub', resetStr));
           const valEl = el('span', 'no-meter-val');
@@ -1438,7 +1607,9 @@
         }
 
         if (ctx.snap.updatedAt && sh.formatAgo) {
-          metersBox.appendChild(el('div', 'no-info-updated', `更新於 ${sh.formatAgo((nowMs - ctx.snap.updatedAt) / 1000)}`));
+          metersBox.appendChild(el('div', 'no-info-updated', t(lang, 'updatedAt', {
+            ago: sh.formatAgo((nowMs - ctx.snap.updatedAt) / 1000, lang),
+          })));
         }
       }
       infoBubble.appendChild(metersBox);
@@ -1471,7 +1642,7 @@
         const sub = el('div', 'no-plat-chip-sub');
         const wdot = el('span', 'no-dot');
         wdot.style.background = wkUsed === null ? '#94A3B8' : wkDotColor;
-        sub.append(wdot, el('span', '', wkUsed === null ? '週待同步' : `週 ${Math.round(wkUsed)}%`));
+        sub.append(wdot, el('span', '', wkUsed === null ? t(lang, 'owlChipSyncing') : t(lang, 'owlChipWeek', { pct: Math.round(wkUsed) })));
 
         chip.append(top, sub);
         strip.appendChild(chip);
@@ -1489,11 +1660,11 @@
       const genSec = Math.max(0, Math.floor(ds.generalSec || 0));
       const totalPrompts = (prompts.codex || 0) + (prompts.gemini || 0) + (prompts.claude || 0);
       const focusLabel = st.allSitesEnabled
-        ? `今日活躍 ${sh.formatDuration ? sh.formatDuration(aiSec + genSec) : '0 分'}`
-        : `AI 專注 ${sh.formatDuration ? sh.formatDuration(aiSec) : '0 分'}`;
+        ? t(lang, 'owlStatsActive', { dur: sh.formatDuration ? sh.formatDuration(aiSec + genSec, lang) : '0' })
+        : t(lang, 'owlStatsAI', { dur: sh.formatDuration ? sh.formatDuration(aiSec, lang) : '0' });
       const focusExtras = [];
-      if (totalPrompts > 0) focusExtras.push(`${totalPrompts} 輪對話`);
-      focusExtras.push(`離席 ${rt.awayBreaksToday || 0} 次`);
+      if (totalPrompts > 0) focusExtras.push(t(lang, 'owlStatsPrompts', { n: totalPrompts }));
+      focusExtras.push(t(lang, 'owlStatsAway', { n: rt.awayBreaksToday || 0 }));
 
       const focusRow = el('div', 'no-info-stat-row');
       const focusLeft = el('span', 'no-info-stat-left');
@@ -1503,16 +1674,16 @@
 
       const bedRow = el('div', 'no-info-stat-row');
       const bedLeft = el('span', 'no-info-stat-left');
-      let bedText = '睡覺提醒：已關閉';
+      let bedText = t(lang, 'owlBedtimeOff');
       if (st.sleep && st.sleep.enabled && sh.getNextBedtimeEpoch && sh.formatNextBedtimeLabel) {
         const nextBed = sh.getNextBedtimeEpoch(nowMs, st.sleep);
-        bedText = `睡覺提醒：${sh.formatNextBedtimeLabel(nextBed, nowMs)}`;
+        bedText = t(lang, 'owlBedtimeLine', { label: sh.formatNextBedtimeLabel(nextBed, nowMs, lang) });
       }
       bedLeft.append(makeMenuIcon('moon', 12), el('span', '', bedText));
       const ssMiniBtn = el('button', 'no-mini-btn');
       ssMiniBtn.type = 'button';
-      ssMiniBtn.title = '立即啟動貓頭鷹螢幕保護模式';
-      ssMiniBtn.append(makeMenuIcon('screensaver', 11), el('span', '', '螢幕保護'));
+      ssMiniBtn.title = t(lang, 'owlMiniScreensaverTitle');
+      ssMiniBtn.append(makeMenuIcon('screensaver', 11), el('span', '', t(lang, 'owlMiniScreensaver')));
       ssMiniBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         triggerScreensaver(true);
@@ -1521,12 +1692,16 @@
       footer.appendChild(bedRow);
 
       if (Array.isArray(rt.timers) && rt.timers.length > 0) {
-        for (const t of rt.timers) {
-          const leftSec = Math.max(0, (t.at - nowMs) / 1000);
+        for (const tm of rt.timers) {
+          const leftSec = Math.max(0, (tm.at - nowMs) / 1000);
           const tPill = el('div', 'no-info-timer-pill');
           tPill.append(
             makeMenuIcon('timer', 12),
-            el('span', '', `${sh.formatAmPm ? sh.formatAmPm(t.at) : ''} ${t.note || '定時提醒'}（剩 ${sh.formatLongDuration ? sh.formatLongDuration(leftSec) : ''}）`)
+            el('span', '', t(lang, 'owlTimerPillLeft', {
+              time: sh.formatAmPm ? sh.formatAmPm(tm.at, lang) : '',
+              note: tm.note || t(lang, 'owlDefaultTimerNote'),
+              dur: sh.formatLongDuration ? sh.formatLongDuration(leftSec, lang) : '',
+            }))
           );
           footer.appendChild(tPill);
         }
@@ -1582,17 +1757,25 @@
       hideMenu();
       hideInfoBubble();
       const sh = shared();
+      const lang = getLang(latestState);
+      applyRtlDir(timerModal, lang);
       timerModal.textContent = '';
-      timerModal.appendChild(el('h3', '', '⏰ 設定定時提醒'));
+      timerModal.appendChild(el('h3', '', t(lang, 'owlModalTitle')));
 
       const noteInput = document.createElement('input');
       noteInput.type = 'text';
       noteInput.maxLength = 40;
-      noteInput.placeholder = '備註（選填，例如：出門開會）';
+      noteInput.placeholder = t(lang, 'owlModalNotePh');
 
       // One-click quick preset buttons (5m / 15m / 25m Pomodoro / 45m)
-      timerModal.appendChild(el('div', 'no-modal-presets-label', '一鍵快速開始：'));
+      timerModal.appendChild(el('div', 'no-modal-presets-label', t(lang, 'owlModalPresets')));
       const presetRow = el('div', 'no-modal-presets');
+      const PRESET_KEYS = {
+        5: ['timerP5', 'timerN5'],
+        15: ['timerP15', 'timerN15'],
+        25: ['timerP25', 'timerN25'],
+        45: ['timerP45', 'timerN45'],
+      };
       const timerPresets = (sh.TIMER_PRESETS && sh.TIMER_PRESETS.length > 0)
         ? sh.TIMER_PRESETS
         : [
@@ -1602,11 +1785,14 @@
           { minutes: 45, label: '45 分', defaultNote: '45 分鐘提醒' },
         ];
       for (const preset of timerPresets) {
-        const pBtn = el('button', 'no-modal-preset-btn', preset.label);
+        const keys = PRESET_KEYS[preset.minutes];
+        const pLabel = keys ? t(lang, keys[0]) : preset.label;
+        const pDefaultNote = keys ? t(lang, keys[1]) : (preset.defaultNote || t(lang, 'owlDefaultTimerNote'));
+        const pBtn = el('button', 'no-modal-preset-btn', pLabel);
         pBtn.type = 'button';
         pBtn.addEventListener('click', () => {
           const targetMs = Date.now() + preset.minutes * 60000;
-          const finalNote = noteInput.value.trim() || preset.defaultNote || `${preset.minutes} 分鐘提醒`;
+          const finalNote = noteInput.value.trim() || pDefaultNote;
           hideTimerModal();
           if (callbacks.onAction) {
             callbacks.onAction('add_timer', {
@@ -1614,7 +1800,7 @@
               note: finalNote,
               isPomodoro: preset.minutes === 25,
             });
-            showToast(`已開始 ${preset.label} 計時提醒`);
+            showToast(t(lang, 'toastTimerStarted', { label: pLabel }));
           }
         });
         presetRow.appendChild(pBtn);
@@ -1626,7 +1812,7 @@
       rbIn.type = 'radio';
       rbIn.name = 'no-tmode';
       rbIn.checked = true;
-      const lblIn = el('label', '', '幾分鐘後');
+      const lblIn = el('label', '', t(lang, 'owlModalInMin'));
       const spin = document.createElement('input');
       spin.type = 'number';
       spin.min = '1';
@@ -1634,13 +1820,13 @@
       spin.value = '30';
       spin.style.width = '74px';
       spin.addEventListener('input', () => { rbIn.checked = true; });
-      row1.append(rbIn, lblIn, spin, el('span', '', '分'));
+      row1.append(rbIn, lblIn, spin, el('span', '', t(lang, 'owlModalMinUnit')));
 
       const row2 = el('div', 'no-modal-row');
       const rbAt = document.createElement('input');
       rbAt.type = 'radio';
       rbAt.name = 'no-tmode';
-      const lblAt = el('label', '', '幾點幾分');
+      const lblAt = el('label', '', t(lang, 'owlModalAtTime'));
       const timeInput = document.createElement('input');
       timeInput.type = 'time';
       const defDate = new Date(Date.now() + 30 * 60000);
@@ -1649,11 +1835,11 @@
       row2.append(rbAt, lblAt, timeInput);
 
       const actions = el('div', 'no-modal-actions');
-      const cancelBtn = el('button', 'no-btn', '取消');
+      const cancelBtn = el('button', 'no-btn', t(lang, 'owlModalCancel'));
       cancelBtn.type = 'button';
       cancelBtn.addEventListener('click', hideTimerModal);
 
-      const okBtn = el('button', 'no-btn primary', '設定');
+      const okBtn = el('button', 'no-btn primary', t(lang, 'owlModalConfirm'));
       okBtn.type = 'button';
       okBtn.addEventListener('click', () => {
         let targetMs;
@@ -1663,7 +1849,7 @@
         } else {
           const parts = (timeInput.value || '').split(':').map(Number);
           if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) {
-            showToast('請輸入有效時間');
+            showToast(t(lang, 'owlToastTimerBad'));
             return;
           }
           const d = new Date();
@@ -1674,7 +1860,7 @@
         hideTimerModal();
         if (callbacks.onAction) {
           callbacks.onAction('add_timer', { at: targetMs, note: noteInput.value.trim() });
-          showToast('已設定定時提醒');
+          showToast(t(lang, 'owlToastTimerSet'));
         }
       });
 
@@ -1691,9 +1877,11 @@
       const st = (latestState && latestState.settings) || {};
       const rt = (latestState && latestState.runtime) || {};
       const sh = shared();
+      const lang = getLang(latestState);
       const timers = Array.isArray(rt.timers) ? rt.timers : [];
       const maxTimers = (sh.THRESHOLDS && sh.THRESHOLDS.MAX_TIMERS) || 3;
 
+      applyRtlDir(menuEl, lang);
       menuEl.textContent = '';
 
       function addItem(iconName, label, onClick, { checked = null, disabled = false, danger = false } = {}) {
@@ -1715,50 +1903,60 @@
         menuEl.appendChild(btn);
       }
 
-      addItem('refresh', '立即更新用量', () => {
-        showToast('正在更新用量…');
+      addItem('refresh', t(lang, 'owlMenuRefresh'), () => {
+        showToast(t(lang, 'owlRefreshing'));
         if (callbacks.onRefresh) callbacks.onRefresh();
       });
 
-      addItem('timer', timers.length < maxTimers ? '設定計時器…' : `定時提醒（最多 ${maxTimers} 個）`, openTimerModal, {
+      addItem('timer', timers.length < maxTimers ? t(lang, 'owlMenuTimer') : t(lang, 'owlMenuTimerFull', { max: maxTimers }), openTimerModal, {
         disabled: timers.length >= maxTimers,
       });
 
-      for (const t of timers) {
-        const label = `取消：${sh.formatAmPm ? sh.formatAmPm(t.at) : ''} ${t.note || '定時提醒'}`;
+      for (const tm of timers) {
+        const label = t(lang, 'owlMenuCancelTimer', {
+          time: sh.formatAmPm ? sh.formatAmPm(tm.at, lang) : '',
+          note: tm.note || t(lang, 'owlDefaultTimerNote'),
+        });
         addItem('close', label, () => {
-          if (callbacks.onAction) callbacks.onAction('cancel_timer', { timerId: t.id });
-          showToast('已取消定時提醒');
+          if (callbacks.onAction) callbacks.onAction('cancel_timer', { timerId: tm.id });
+          showToast(t(lang, 'owlToastTimerCancelled'));
         });
       }
 
-      addItem('break', '休息重新計時', () => {
+      addItem('break', t(lang, 'owlMenuBreakReset'), () => {
         if (callbacks.onAction) callbacks.onAction('reset_break');
-        showToast('已重新計算休息時間');
+        showToast(t(lang, 'owlToastBreakReset'));
       });
 
       menuEl.appendChild(el('div', 'no-menu-sep'));
 
-      addItem('flight', '飛一圈測試', () => {
+      addItem('flight', t(lang, 'owlMenuFlight'), () => {
         runDemoFlight();
       }, { disabled: sceneRunning });
 
-      addItem('screensaver', '貓頭鷹螢幕保護模式', () => {
+      addItem('screensaver', t(lang, 'owlMenuScreensaver'), () => {
         triggerScreensaver(true);
       });
 
-      addItem('summary', '今日總結', () => {
+      addItem('summary', t(lang, 'owlMenuSummary'), () => {
         if (callbacks.onAction) callbacks.onAction('show_summary');
       });
 
-      addItem('moon', '勿擾模式', () => {
+      addItem('moon', t(lang, 'owlMenuDnd'), () => {
         if (callbacks.onAction) callbacks.onAction('toggle_dnd');
       }, { checked: Boolean(st.dnd) });
 
-      addItem('dock', '靠邊自動半透明收合', () => {
+      const isMuted = st.soundEnabled === false;
+      addItem(isMuted ? 'volumeOff' : 'volumeOn', t(lang, 'owlMenuMute'), () => {
+        const nextEnabled = isMuted;
+        if (callbacks.onToggleSound) callbacks.onToggleSound(nextEnabled);
+        showToast(t(lang, nextEnabled ? 'toastUnmuted' : 'toastMuted'));
+      }, { checked: isMuted });
+
+      addItem('dock', t(lang, 'owlMenuEdgeHide'), () => {
         const nextVal = st.edgeAutoHide === false;
         if (callbacks.onToggleEdgeAutoHide) callbacks.onToggleEdgeAutoHide(nextVal);
-        showToast(nextVal ? '已開啟靠邊自動半透明收合' : '已關閉靠邊自動收合');
+        showToast(t(lang, nextVal ? 'toastEdgeOn' : 'toastEdgeOff'));
       }, { checked: st.edgeAutoHide !== false });
 
       menuEl.appendChild(el('div', 'no-menu-sep'));
@@ -1766,13 +1964,13 @@
       // Inline size presets row (crisp segmented pills, zero wrapping)
       const sizeRow = el('div', 'no-menu-size-row');
       const sizeLeft = el('span', 'no-menu-left');
-      sizeLeft.append(makeMenuIcon('size', 14), el('span', '', `大小 (${currentSize}px)`));
+      sizeLeft.append(makeMenuIcon('size', 14), el('span', '', t(lang, 'owlMenuSize', { size: currentSize })));
       sizeRow.appendChild(sizeLeft);
       const pills = el('div', 'no-size-pills');
       const presets = [
-        ['小', 96],
-        ['標準', 130],
-        ['大', 176],
+        [t(lang, 'sizeShortSmall').replace(/\s*\d+$/, ''), 96],
+        [t(lang, 'sizeShortStd').replace(/\s*\d+$/, ''), 130],
+        [t(lang, 'sizeShortLarge').replace(/\s*\d+$/, ''), 176],
       ];
       for (const [label, px] of presets) {
         const pBtn = el('button', `no-size-pill${Math.abs(currentSize - px) <= 6 ? ' active' : ''}`, label);
@@ -1782,7 +1980,7 @@
           applySize(px);
           if (callbacks.onResizeCommit) callbacks.onResizeCommit(px);
           hideMenu();
-          showToast(`貓頭鷹大小已設為 ${px}px`);
+          showToast(t(lang, 'owlToastSizeSet', { size: px }));
         });
         pills.appendChild(pBtn);
       }
@@ -1791,15 +1989,15 @@
 
       menuEl.appendChild(el('div', 'no-menu-sep'));
 
-      addItem('eyeOff', '隱藏此網站貓頭鷹', () => {
+      addItem('eyeOff', t(lang, 'owlMenuHideSite'), () => {
         if (callbacks.onHideHost) callbacks.onHideHost(location.hostname);
       });
 
-      addItem('settings', '開啟完整設定（睡覺時間等）', () => {
+      addItem('settings', t(lang, 'owlMenuOptions'), () => {
         if (callbacks.onOpenOptions) callbacks.onOpenOptions();
       });
 
-      addItem('power', '關閉浮動貓頭鷹', () => {
+      addItem('power', t(lang, 'owlMenuDisable'), () => {
         if (callbacks.onDisableOwl) callbacks.onDisableOwl();
       }, { danger: true });
 
@@ -1822,14 +2020,15 @@
     }
 
     function openScreensaver(wantFullscreen = false, sceneIdx = 0) {
+      const lang = getLang(latestState);
       if (!screensaverCtrl) {
-        showToast('螢幕保護模組尚未載入');
+        showToast(t(lang, 'owlToastSsMissing'));
         return;
       }
       hideMenu();
       hideInfoBubble();
       hideTimerModal();
-      screensaverCtrl.open(wantFullscreen, sceneIdx);
+      screensaverCtrl.open(wantFullscreen, sceneIdx, { lang });
     }
 
     function triggerScreensaver(wantFullscreen = true) {
@@ -1845,6 +2044,13 @@
 
     // ---- Flight Rendering & Animation ----
 
+    function clearHootTimer() {
+      if (hootTimerId) {
+        clearTimeout(hootTimerId);
+        hootTimerId = null;
+      }
+    }
+
     function stopFlight() {
       if (flightRafId !== null) {
         cancelAnimationFrame(flightRafId);
@@ -1853,6 +2059,7 @@
       activeFlight = null;
       flightIdleMode = null;
       flightOnLand = null;
+      returningHome = false;
       flightActor.classList.remove('active');
       for (const img of flightImgs) img.style.display = 'none';
     }
@@ -1964,6 +2171,7 @@
     }
 
     function hootThen(thenFn, playSound = false) {
+      clearHootTimer();
       const st = (latestState && latestState.settings) || {};
       if (st.dnd) {
         thenFn();
@@ -1975,7 +2183,8 @@
       if (playSound && st.soundEnabled && callbacks.onAction) {
         callbacks.onAction('play_hoot', { force: false });
       }
-      setTimeout(() => {
+      hootTimerId = setTimeout(() => {
+        hootTimerId = null;
         overridePose = null;
         renderCurrentPose(performance.now());
         thenFn();
@@ -1995,12 +2204,27 @@
       activeCard = null;
     }
 
+    function cancelEventScene() {
+      if (returningHome) return;
+      clearHootTimer();
+      clearActiveCard();
+      if (sceneRunning || isAway || flightIdleMode) {
+        stopFlight();
+        setAway(false);
+        overridePose = null;
+        sceneRunning = false;
+        renderCurrentPose(performance.now());
+      }
+    }
+
     function showCard({ pose, color, title, body, buttons, timeoutSec, centerBelow, onClose }) {
       clearActiveCard();
       let closed = false;
       let left = Math.max(5, Math.round(timeoutSec || 60));
+      const lang = getLang(latestState);
 
       const card = el('div', 'no-card');
+      applyRtlDir(card, lang);
       preventFocusSteal(card);
 
       if (pose) {
@@ -2040,7 +2264,7 @@
         }
         const m = Math.floor(left / 60);
         const s = left % 60;
-        countEl.textContent = `（${m}:${String(s).padStart(2, '0')} 後自動關閉）`;
+        countEl.textContent = t(lang, 'owlCardAutoClose', { m, s: String(s).padStart(2, '0') });
         left -= 1;
       }
 
@@ -2172,7 +2396,9 @@
                 area,
               });
               flightIdleMode = null;
+              returningHome = true;
               beginFlight(homeFl, currentColor, () => {
+                returningHome = false;
                 stopFlight();
                 setAway(false);
                 sceneRunning = false;
@@ -2191,6 +2417,7 @@
       const sh = shared();
       const st = (latestState && latestState.settings) || {};
       const rt = (latestState && latestState.runtime) || {};
+      const lang = getLang(latestState);
       const nowMs = Date.now();
       const timeoutSec = Math.max(15, Math.round((event.autoCloseMs || 60000) / 1000));
 
@@ -2207,17 +2434,21 @@
       if (event.kind === 'bedtime') {
         const openedSec = rt.openStartedAt ? Math.max(0, Math.floor((nowMs - rt.openStartedAt) / 1000)) : 0;
         const snoozeMin = event.snoozeMin || (st.sleep && st.sleep.snoozeMin) || 15;
-        const timeStr = sh.formatAmPm ? sh.formatAmPm(nowMs) : (event.bedtimeStr || '23:00');
-        const title = event.isPreview ? `（預覽）${timeStr} 了，該準備睡覺囉` : `${timeStr} 了，該準備睡覺囉`;
-        const body = `今天專注了 ${sh.formatDuration ? sh.formatDuration(openedSec) : '0 分'}，辛苦了。早點休息，明天再繼續！`;
+        const timeStr = sh.formatAmPm ? sh.formatAmPm(nowMs, lang) : (event.bedtimeStr || '23:00');
+        const title = event.isPreview
+          ? t(lang, 'owlCardBedtimePreviewTitle', { time: timeStr })
+          : t(lang, 'owlCardBedtimeTitle', { time: timeStr });
+        const body = t(lang, 'owlCardBedtimeBody', {
+          dur: sh.formatDuration ? sh.formatDuration(openedSec, lang) : '0',
+        });
         runBigScene({
           pose: '08_bedtime_v2',
           bigSize: 240,
           title,
           body,
           buttons: [
-            ['好，準備睡了', 'ok', true],
-            [`再 ${snoozeMin} 分鐘`, 'snooze', event.canSnooze !== false],
+            [t(lang, 'btnBedtimeSleep'), 'ok', true],
+            [t(lang, 'btnBedtimeSnooze', { min: snoozeMin }), 'snooze', event.canSnooze !== false],
           ],
           timeoutSec,
           yawn: true,
@@ -2238,9 +2469,9 @@
         showCard({
           pose: '01_idle',
           color: currentColor,
-          title: `還有 ${event.preRemindMin || 15} 分鐘就到睡覺時間囉`,
-          body: `預計 ${event.bedtimeStr || '23:00'} 提醒就寢，可以先收尾手邊工作。`,
-          buttons: [['知道了', 'ok', true]],
+          title: t(lang, 'owlCardPreBedTitle', { min: event.preRemindMin || 15 }),
+          body: t(lang, 'owlCardPreBedBody', { time: event.bedtimeStr || '23:00' }),
+          buttons: [[t(lang, 'btnGotIt'), 'ok', true]],
           timeoutSec,
           onClose: () => {
             sceneRunning = false;
@@ -2254,9 +2485,9 @@
         runBigScene({
           pose: '13_alarm',
           bigSize: 170,
-          title: '時間到！',
-          body: event.note || '你設定的時間到了',
-          buttons: [['知道了', 'ok', true]],
+          title: t(lang, 'owlCardTimerTitle'),
+          body: event.note || t(lang, 'owlCardTimerDefaultBody'),
+          buttons: [[t(lang, 'btnGotIt'), 'ok', true]],
           timeoutSec,
           wiggle: true,
           onClose: () => dismiss(),
@@ -2270,11 +2501,11 @@
           showCard({
             pose: '01_idle',
             color: currentColor,
-            title: `又過 ${event.intervalMin || 60} 分鐘了`,
-            body: '站起來動一動、喝口水吧！',
+            title: t(lang, 'owlCardBreakTitle', { min: event.intervalMin || 60 }),
+            body: t(lang, 'owlCardBreakBody'),
             buttons: [
-              ['好，去走走', 'ok', true],
-              ['10 分鐘後再提醒', 'snooze', true],
+              [t(lang, 'btnBreakOk'), 'ok', true],
+              [t(lang, 'btnBreakSnooze'), 'snooze', true],
             ],
             timeoutSec: 120,
             onClose: (k) => {
@@ -2311,17 +2542,20 @@
       }
 
       if (event.kind === 'week_level') {
-        const pName = (sh.PLATFORMS && sh.PLATFORMS[event.platform] && sh.PLATFORMS[event.platform].name) || 'AI 平台';
+        const pName = (sh.PLATFORMS && sh.PLATFORMS[event.platform] && sh.PLATFORMS[event.platform].name) || 'AI';
+        const pctVal = Math.round(event.pct || event.level || 0);
         overridePose = '06_hoot';
         overrideUntil = performance.now() + 3000;
-        let body = `${pName} 本週額度已使用 ${Math.round(event.pct || event.level || 0)}%。`;
-        if (event.resetsAt && sh.formatWhen) body += `\n${sh.formatWhen(event.resetsAt, nowMs)} 重置。`;
+        let body = t(lang, 'owlCardWeekBody', { plat: pName, pct: pctVal });
+        if (event.resetsAt && sh.formatWhen) {
+          body += `\n${t(lang, 'owlCardWeekResetSuffix', { when: sh.formatWhen(event.resetsAt, nowMs, lang) })}`;
+        }
         showCard({
           pose: '06_hoot',
           color: currentColor,
-          title: `${pName} 本週用量超過 ${event.level}%`,
+          title: t(lang, 'owlCardWeekTitle', { plat: pName, level: event.level, pct: pctVal }),
           body,
-          buttons: [['知道了', 'ok', true]],
+          buttons: [[t(lang, 'btnGotIt'), 'ok', true]],
           timeoutSec,
           onClose: () => {
             sceneRunning = false;
@@ -2332,15 +2566,15 @@
       }
 
       if (event.kind === 'five_reset') {
-        const pName = (sh.PLATFORMS && sh.PLATFORMS[event.platform] && sh.PLATFORMS[event.platform].name) || 'AI 平台';
+        const pName = (sh.PLATFORMS && sh.PLATFORMS[event.platform] && sh.PLATFORMS[event.platform].name) || 'AI';
         overridePose = '10_energy_full';
         overrideUntil = performance.now() + 60000;
         showCard({
           pose: '10_energy_full',
           color: currentColor,
-          title: `${pName} 5 小時額度已重置`,
-          body: '能量補滿，可以繼續使用了！',
-          buttons: [['好', 'ok', true]],
+          title: t(lang, 'owlCardFiveTitle', { plat: pName }),
+          body: t(lang, 'owlCardFiveBody'),
+          buttons: [[t(lang, 'owlOkBtn'), 'ok', true]],
           timeoutSec,
           onClose: () => {
             overridePose = null;
@@ -2355,9 +2589,9 @@
         showCard({
           pose: '01_idle',
           color: currentColor,
-          title: '今日小結',
-          body: event.text || '今天剛開始計時！',
-          buttons: [['好', 'ok', true]],
+          title: t(lang, 'owlCardSummaryTitle'),
+          body: event.text || t(lang, 'owlCardSummaryEmpty'),
+          buttons: [[t(lang, 'owlOkBtn'), 'ok', true]],
           timeoutSec,
           onClose: () => {
             sceneRunning = false;
@@ -2378,6 +2612,7 @@
       owlWrap,
       owlBody,
       ssQuickBtn,
+      muteQuickBtn,
       resizeHandle,
       sizeTip,
       menuEl,
@@ -2401,7 +2636,9 @@
       runEventScene,
       stopFlight,
       clearActiveCard,
+      cancelEventScene,
       destroy() {
+        clearHootTimer();
         stopFlight();
         clearActiveCard();
         closeScreensaver();

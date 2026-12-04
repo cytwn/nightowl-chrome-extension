@@ -13,6 +13,9 @@
     {
       id: 'moonlit',
       stem: 'scene-01-moonlit',
+      shortKey: 'ssScene1Short',
+      titleKey: 'ssScene1Title',
+      subKey: 'ssScene1Sub',
       short: '月下守夜',
       title: '皎潔月下・枝頭守夜',
       subtitle: '滿月灑落古松枝頭，夜梟靜靜守護山谷星火',
@@ -21,6 +24,9 @@
     {
       id: 'post',
       stem: 'scene-02-post',
+      shortKey: 'ssScene2Short',
+      titleKey: 'ssScene2Title',
+      subKey: 'ssScene2Sub',
       short: '午夜送信',
       title: '午夜信使・展翅送信',
       subtitle: '雪白信使展翅銜著火漆封蠟信，越過月夜鐘樓與暖燈屋脊',
@@ -29,6 +35,9 @@
     {
       id: 'window',
       stem: 'scene-03-window',
+      shortKey: 'ssScene3Short',
+      titleKey: 'ssScene3Title',
+      subKey: 'ssScene3Sub',
       short: '雪夜暖窗',
       title: '雪夜暖窗・書齋伴讀',
       subtitle: '拱形書窗外細雪紛飛，窗臺燭火與夜梟靜靜陪伴',
@@ -37,6 +46,9 @@
     {
       id: 'aurora',
       stem: 'scene-04-aurora',
+      shortKey: 'ssScene4Short',
+      titleKey: 'ssScene4Title',
+      subKey: 'ssScene4Sub',
       short: '極光巡航',
       title: '星河極光・靜謐巡航',
       subtitle: '翠綠極光映照雪峰靜湖，振翅滑翔於靜謐北國夜空',
@@ -582,10 +594,13 @@
     function ensureStyles() {
       if (styleInjected) return;
       const rootNode = stage.getRootNode ? stage.getRootNode() : document;
-      if (rootNode && rootNode.appendChild) {
+      const target = (rootNode && rootNode.nodeType === 9)
+        ? (rootNode.head || rootNode.body || rootNode.documentElement)
+        : rootNode;
+      if (target && target.appendChild) {
         const s = document.createElement('style');
         s.textContent = SCREENSAVER_CSS;
-        rootNode.appendChild(s);
+        target.appendChild(s);
       }
       styleInjected = true;
     }
@@ -653,6 +668,14 @@
       ensureStyles();
       if (!particles) particles = createParticles();
 
+      const i18nApi = root.NightOwlI18n || (root.NightOwlShared && root.NightOwlShared.i18n) || null;
+      const rawLang = (extraOpts && extraOpts.lang) || (options && options.lang) || 'zh-TW';
+      const lang = (i18nApi && i18nApi.normalizeLang) ? i18nApi.normalizeLang(rawLang) : rawLang;
+      const t = (key, params, fallback) => {
+        if (i18nApi && i18nApi.t) return i18nApi.t(lang, key, params);
+        return fallback !== undefined ? fallback : String(key);
+      };
+
       const openedAt = performance.now();
       currentIndex = clamp(initialSceneIdx % SCENES.length, 0, SCENES.length - 1);
       sceneStartedAt = openedAt / 1000;
@@ -660,7 +683,10 @@
 
       overlay = el('div', 'no-screensaver');
       overlay.setAttribute('role', 'dialog');
-      overlay.setAttribute('aria-label', 'NightOwl 貓頭鷹星空螢幕保護模式');
+      overlay.setAttribute('aria-label', t('screensaverPageTitle', null, 'NightOwl 貓頭鷹星空螢幕保護模式'));
+      if (i18nApi && i18nApi.isRtl) {
+        overlay.setAttribute('dir', i18nApi.isRtl(lang) ? 'rtl' : 'ltr');
+      }
 
       // 1. Full-bleed artwork slides container
       const slidesWrap = el('div', 'no-ss-slides');
@@ -668,7 +694,7 @@
         const slide = el('div', `no-ss-slide${idx === currentIndex ? ' is-active' : ''}`);
         const img = document.createElement('img');
         img.className = `no-ss-media is-image ${sc.kbAnim}`;
-        img.alt = sc.title;
+        img.alt = t(sc.titleKey, null, sc.title);
         img.src = assetUrl(`assets/screensaver/${sc.stem}.webp`);
         img.decoding = 'async';
         slide.appendChild(img);
@@ -693,7 +719,7 @@
       const captionWrap = el('div', 'no-ss-scene-caption');
       const titleRow = el('div', 'no-ss-scene-title-row');
       const titleEl = el('div', 'no-ss-scene-title');
-      const videoTag = el('span', 'no-ss-video-tag', 'AI 動畫短片');
+      const videoTag = el('span', 'no-ss-video-tag', t('ssVideoTag', null, 'AI 動畫短片'));
       titleRow.append(titleEl, videoTag);
       const subEl = el('div', 'no-ss-scene-sub');
       const progTrack = el('div', 'no-ss-progress-track');
@@ -703,6 +729,11 @@
       hudTop.append(clockEl, dateEl, captionWrap);
       if (extraOpts && extraOpts.displayBadge) {
         hudTop.appendChild(el('div', 'no-ss-display-badge', extraOpts.displayBadge));
+      } else if (extraOpts && extraOpts.totalDisplays > 1) {
+        hudTop.appendChild(el('div', 'no-ss-display-badge', t('ssMultiBadge', {
+          num: extraOpts.displayNum || 1,
+          total: extraOpts.totalDisplays,
+        })));
       }
       overlay.appendChild(hudTop);
 
@@ -711,7 +742,7 @@
       dock.addEventListener('click', (e) => e.stopPropagation());
 
       const sceneBtns = SCENES.map((sc, idx) => {
-        const btn = el('button', `no-ss-pill${idx === currentIndex ? ' active' : ''}`, sc.short);
+        const btn = el('button', `no-ss-pill${idx === currentIndex ? ' active' : ''}`, t(sc.shortKey, null, sc.short));
         btn.type = 'button';
         btn.dataset.sceneIdx = String(idx);
         btn.addEventListener('click', (e) => {
@@ -724,20 +755,24 @@
 
       dock.appendChild(el('span', 'no-ss-dock-sep'));
 
-      const autoBtn = el('button', 'no-ss-pill ghost', '自動輪播');
+      const autoBtn = el('button', 'no-ss-pill ghost', t('ssAutoRotate', null, '自動輪播'));
       autoBtn.type = 'button';
-      autoBtn.title = '切換自動輪播或鎖定目前畫面';
+      autoBtn.title = t('ssAutoRotateTitle', null, '切換自動輪播或鎖定目前畫面');
       autoBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         autoRotate = !autoRotate;
-        autoBtn.textContent = autoRotate ? '自動輪播' : '已鎖定此景';
+        autoBtn.textContent = autoRotate ? t('ssAutoRotate', null, '自動輪播') : t('ssLocked', null, '已鎖定此景');
         autoBtn.classList.toggle('active', !autoRotate);
         progTrack.style.opacity = autoRotate ? '1' : '0.25';
         sceneStartedAt = performance.now() / 1000;
       });
       dock.appendChild(autoBtn);
 
-      const fsBtn = el('button', 'no-ss-pill ghost', document.fullscreenElement ? '退出全螢幕' : '全螢幕');
+      const fsBtn = el(
+        'button',
+        'no-ss-pill ghost',
+        document.fullscreenElement ? t('ssExitFullscreen', null, '退出全螢幕') : t('ssFullscreen', null, '全螢幕')
+      );
       fsBtn.type = 'button';
       fsBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -745,7 +780,7 @@
       });
       dock.appendChild(fsBtn);
 
-      const exitBtn = el('button', 'no-ss-pill exit', '結束 (Esc)');
+      const exitBtn = el('button', 'no-ss-pill exit', t('ssExitEsc', null, '結束 (Esc)'));
       exitBtn.type = 'button';
       exitBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -757,8 +792,8 @@
 
       function syncSceneMeta() {
         const sc = SCENES[currentIndex];
-        titleEl.textContent = sc.title;
-        subEl.textContent = sc.subtitle;
+        titleEl.textContent = t(sc.titleKey, null, sc.title);
+        subEl.textContent = t(sc.subKey, null, sc.subtitle);
         videoTag.classList.toggle('visible', Boolean(slideNodes[currentIndex] && slideNodes[currentIndex].hasVideo));
         sceneBtns.forEach((b, idx) => b.classList.toggle('active', idx === currentIndex));
         slideNodes.forEach((node, idx) => {
@@ -817,8 +852,13 @@
         const hh = String(now.getHours()).padStart(2, '0');
         const mm = String(now.getMinutes()).padStart(2, '0');
         clockEl.textContent = `${hh}:${mm}`;
-        const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
-        dateEl.textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 ${weekdays[now.getDay()]}`;
+        const weekdays = (i18nApi && i18nApi.getWeekdays)
+          ? i18nApi.getWeekdays(lang)
+          : ['日', '一', '二', '三', '四', '五', '六'];
+        const wd = weekdays[now.getDay()] || '';
+        dateEl.textContent = (i18nApi && i18nApi.t)
+          ? t('ssDateFmt', { month: now.getMonth() + 1, day: now.getDate(), weekday: wd })
+          : `${now.getMonth() + 1} 月 ${now.getDate()} 日 週${wd}`;
       }
 
       function resizeCanvas() {
@@ -846,7 +886,9 @@
       });
 
       fsChangeHandler = () => {
-        fsBtn.textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕';
+        fsBtn.textContent = document.fullscreenElement
+          ? t('ssExitFullscreen', null, '退出全螢幕')
+          : t('ssFullscreen', null, '全螢幕');
         resizeCanvas();
       };
       document.addEventListener('fullscreenchange', fsChangeHandler);

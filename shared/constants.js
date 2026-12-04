@@ -83,6 +83,7 @@
   const ALL_SITES_ORIGINS = Object.freeze(['https://*/*', 'http://*/*']);
 
   const CONTENT_SCRIPT_FILES = Object.freeze([
+    'shared/i18n.js',
     'shared/constants.js',
     'shared/schedule-utils.js',
     'content/owl-flight.js',

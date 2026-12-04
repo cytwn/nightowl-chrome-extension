@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 
+const i18n = require('../shared/i18n.js');
 const constants = require('../shared/constants.js');
 const utils = require('../shared/schedule-utils.js');
 const schema = require('../shared/storage-schema.js');
@@ -444,5 +445,144 @@ test('Daily summary tracks true active time, AI-only vs all-sites scope, prompt 
   assert.ok(allSummary.lines[0].startsWith('總活躍時間：'));
   assert.ok(allSummary.lines[0].includes('一般瀏覽 1分'));
   assert.ok(allSummary.lines[1].startsWith('AI 實戰：Claude '));
+});
+
+test('i18n supports 18 languages with 100% key and placeholder parity', () => {
+  assert.equal(i18n.LANGUAGES.length, 18);
+  assert.equal(i18n.VALID_CODES.size, 18);
+
+  const zhDict = i18n.TRANSLATIONS['zh-TW'];
+  const enDict = i18n.TRANSLATIONS.en;
+  assert.ok(zhDict && enDict);
+
+  const zhKeys = Object.keys(zhDict).sort();
+  const enKeys = Object.keys(enDict).sort();
+  assert.deepEqual(enKeys, zhKeys, 'en must have exact key parity with zh-TW');
+
+  const placeholders = (str) => Array.from(String(str).matchAll(/\{(\w+)\}/g))
+    .map((m) => m[1])
+    .sort()
+    .join(',');
+
+  for (const langMeta of i18n.LANGUAGES) {
+    const dict = i18n.TRANSLATIONS[langMeta.code];
+    assert.ok(dict, `Missing translations for ${langMeta.code}`);
+    assert.deepEqual(Object.keys(dict).sort(), zhKeys, `Key parity mismatch for ${langMeta.code}`);
+    for (const k of zhKeys) {
+      assert.equal(
+        placeholders(dict[k]),
+        placeholders(zhDict[k]),
+        `Placeholder mismatch for ${langMeta.code}.${k}`
+      );
+      assert.equal(
+        placeholders(dict[k]),
+        placeholders(enDict[k]),
+        `Placeholder mismatch vs en for ${langMeta.code}.${k}`
+      );
+    }
+    assert.equal(i18n.getWeekdays(langMeta.code).length, 7, `7 weekdays for ${langMeta.code}`);
+    assert.equal(i18n.getDayTags(langMeta.code).length, 5, `5 dayTags for ${langMeta.code}`);
+  }
+});
+
+test('sanitizeSettings validates language and falls back to zh-TW on invalid codes', () => {
+  const def = schema.createDefaultSettings();
+  assert.equal(def.language, 'zh-TW');
+
+  const jaSettings = schema.sanitizeSettings({ language: 'ja' });
+  assert.equal(jaSettings.language, 'ja');
+
+  assert.equal(schema.sanitizeSettings({ language: 'xx-INVALID' }).language, 'zh-TW');
+  assert.equal(schema.sanitizeSettings({ language: null }).language, 'zh-TW');
+  assert.equal(schema.sanitizeSettings({ language: 123 }).language, 'zh-TW');
+  assert.equal(schema.sanitizeSettings({ language: null }, jaSettings).language, 'ja');
+  assert.equal(schema.sanitizeSettings({ language: 'klingon' }, jaSettings).language, 'ja');
+});
+
+test('schedule-utils formatting preserves zh-TW byte-for-byte and localizes en / ja', () => {
+  const now = localMs(2026, 12, 4, 14, 5);
+  const laterToday = localMs(2026, 12, 4, 16, 30);
+  const tomorrowBed = localMs(2026, 12, 5, 23, 0);
+
+  assert.equal(utils.formatDuration(3900), '1 小時 5 分');
+  assert.equal(utils.formatDuration(3900, 'zh-TW'), '1 小時 5 分');
+  assert.equal(utils.formatDuration(3900, 'en'), '1h 5m');
+  assert.equal(utils.formatDuration(3900, 'ja'), '1時間5分');
+
+  assert.equal(utils.formatLongDuration(3630), '1 小時 1 分');
+  assert.equal(utils.formatLongDuration(3630, 'en'), '1h 1m');
+
+  assert.equal(utils.formatAmPm(laterToday), '下午 4:30');
+  assert.equal(utils.formatAmPm(laterToday, 'en'), '4:30 PM');
+  assert.equal(utils.formatAmPm(laterToday, 'ja'), '午後 4:30');
+
+  assert.equal(utils.formatWhen(laterToday, now), '下午 4:30');
+  assert.equal(utils.formatWhen(laterToday, now, 'en'), '4:30 PM');
+  assert.equal(utils.formatWhen(tomorrowBed, now), '週六 23:00');
+  assert.equal(utils.formatWhen(tomorrowBed, now, 'en'), 'Sat 23:00');
+
+  assert.equal(utils.formatResetCountdown(laterToday, now), '下午 4:30 重置（還有 2 小時 25 分）');
+  assert.equal(utils.formatResetCountdown(laterToday, now, 'en'), 'Resets 4:30 PM (in 2h 25m)');
+  assert.equal(utils.formatResetCountdown(now - 1000, now, 'en'), 'Reset');
+
+  assert.equal(utils.formatAgo(30), '剛剛');
+  assert.equal(utils.formatAgo(30, 'en'), 'just now');
+  assert.equal(utils.formatAgo(600, 'ja'), '10分前');
+
+  assert.equal(utils.formatNextBedtimeLabel(null), '已關閉');
+  assert.equal(utils.formatNextBedtimeLabel(null, now, 'en'), 'Off');
+  assert.equal(utils.formatNextBedtimeLabel(tomorrowBed, now), '明晚 23:00');
+  assert.equal(utils.formatNextBedtimeLabel(tomorrowBed, now, 'en'), 'Tomorrow 23:00');
+  assert.equal(utils.formatNextBedtimeLabel(tomorrowBed, now, 'ja'), '明晩 23:00');
+});
+
+test('brain.buildDailySummary localizes output for en and ja', () => {
+  const t0 = localMs(2026, 12, 4, 10, 0);
+  let rt = schema.createDefaultRuntime(t0, '05:00');
+  rt = brain.recordActivityHeartbeat(rt, { allSitesEnabled: true }, { platform: 'codex', deltaSec: 60, promptIncrement: 2 }, t0);
+  rt = brain.recordActivityHeartbeat(rt, { allSitesEnabled: true }, { platform: null, deltaSec: 60 }, t0 + 60_000);
+  rt.awayBreaksToday = 1;
+  rt.dailyStats.timersCompleted = 2;
+  rt.dailyStats.pomodorosCompleted = 1;
+
+  const enSettings = schema.sanitizeSettings({ language: 'en', allSitesEnabled: true });
+  const enSummary = brain.buildDailySummary(rt, enSettings, t0 + 120_000);
+  assert.equal(enSummary.lines[0], 'Active Today: 2m (AI 1m · Web 1m) · 1 breaks');
+  assert.ok(enSummary.lines[1].startsWith('AI Breakdown: Codex 1m (2)'));
+  assert.equal(enSummary.lines[2], 'Timers done: 2 (1 🍅)');
+
+  const jaSettings = schema.sanitizeSettings({ language: 'ja', allSitesEnabled: false });
+  const jaSummary = brain.buildDailySummary(rt, jaSettings, t0 + 120_000);
+  assert.equal(jaSummary.lines[0], 'AI集中時間：1分｜休憩 1 回');
+  assert.ok(jaSummary.lines[1].startsWith('内訳：Codex 1分 (2回)'));
+  assert.equal(jaSummary.lines[2], '完了タイマー：2 回（🍅 1）');
+});
+
+test('soundEnabled quick-mute toggles independently of dnd', () => {
+  const s0 = schema.createDefaultSettings();
+  assert.equal(s0.soundEnabled, true);
+  assert.equal(s0.dnd, false);
+
+  // Muting sound keeps dnd false
+  const sMuted = schema.sanitizeSettings({ soundEnabled: false }, s0);
+  assert.equal(sMuted.soundEnabled, false);
+  assert.equal(sMuted.dnd, false);
+
+  // Enabling DND keeps soundEnabled untouched
+  const sBoth = schema.sanitizeSettings({ dnd: true }, sMuted);
+  assert.equal(sBoth.soundEnabled, false);
+  assert.equal(sBoth.dnd, true);
+
+  // Unmuting sound while DND is on keeps DND on
+  const sUnmutedDnd = schema.sanitizeSettings({ soundEnabled: true }, sBoth);
+  assert.equal(sUnmutedDnd.soundEnabled, true);
+  assert.equal(sUnmutedDnd.dnd, true);
+
+  // Muted (soundEnabled: false, dnd: false) still fires visual break events in brain
+  const t0 = localMs(2026, 12, 4, 10, 0);
+  let rt = schema.createDefaultRuntime(t0, '05:00');
+  rt = brain.reconcileTick({ settings: sMuted, usage: schema.createDefaultUsage(), runtime: rt }, t0).runtime;
+  const tick = brain.reconcileTick({ settings: sMuted, usage: schema.createDefaultUsage(), runtime: rt }, localMs(2026, 12, 4, 11, 0));
+  assert.equal(tick.events.some((e) => e.kind === 'break'), true);
 });
 

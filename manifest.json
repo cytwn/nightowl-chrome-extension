@@ -53,6 +53,7 @@
         "https://gemini.google.com/*"
       ],
       "js": [
+        "shared/i18n.js",
         "shared/constants.js",
         "shared/schedule-utils.js",
         "content/owl-flight.js",

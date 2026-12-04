@@ -1,12 +1,14 @@
 'use strict';
 
 importScripts(
+  '../shared/i18n.js',
   '../shared/constants.js',
   '../shared/schedule-utils.js',
   '../shared/storage-schema.js',
   'brain.js'
 );
 
+const I18n = globalThis.NightOwlI18n;
 const Shared = globalThis.NightOwlShared;
 const Brain = globalThis.NightOwlBrain;
 const {
@@ -136,6 +138,39 @@ async function syncBadge(settings, usage, runtime, nowMs = Date.now()) {
 // Dynamic All-Sites Content Script Management
 // ---------------------------------------------------------------------------
 
+async function injectIntoOpenTabs(urlPatterns) {
+  if (!chrome.tabs || !chrome.tabs.query || !chrome.scripting || !chrome.scripting.executeScript) {
+    return 0;
+  }
+  let injected = 0;
+  try {
+    const tabs = await chrome.tabs.query({ url: urlPatterns });
+    for (const tab of tabs) {
+      if (typeof tab.id !== 'number' || !tab.url) continue;
+      if (/^https?:\/\/(chromewebstore\.google\.com|chrome\.google\.com)(\/|$)/i.test(tab.url)) {
+        continue;
+      }
+      try {
+        const check = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: () => Boolean(document.getElementById('nightowl-ext-root')),
+        });
+        if (check && check[0] && check[0].result) continue;
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          files: CONTENT_SCRIPT_FILES,
+        });
+        injected += 1;
+      } catch (_ignored) {
+        // Tab may be discarded, restricted, or closing
+      }
+    }
+  } catch (err) {
+    console.warn('[NightOwl] injectIntoOpenTabs failed:', err);
+  }
+  return injected;
+}
+
 async function syncAllSitesScript(settings) {
   try {
     const granted = await chrome.permissions.contains({ origins: ALL_SITES_ORIGINS });
@@ -158,6 +193,7 @@ async function syncAllSitesScript(settings) {
       } else {
         await chrome.scripting.registerContentScripts([scriptDef]);
       }
+      await injectIntoOpenTabs(ALL_SITES_ORIGINS);
       return { granted: true, registered: true };
     }
 
@@ -249,20 +285,23 @@ async function playHoot(settings, force = false) {
 async function createEventNotification(ev, settings) {
   try {
     const iconUrl = chrome.runtime.getURL('icons/icon-128.png');
+    const lang = I18n ? I18n.normalizeLang(settings && settings.language) : 'zh-TW';
+    const tr = (key, params) => (I18n ? I18n.t(lang, key, params) : String(key));
+
     if (ev.kind === 'bedtime') {
-      const snoozeMin = ev.snoozeMin || (settings.sleep && settings.sleep.snoozeMin) || 15;
-      const buttons = [{ title: '好，準備睡了' }];
+      const snoozeMin = ev.snoozeMin || (settings && settings.sleep && settings.sleep.snoozeMin) || 15;
+      const buttons = [{ title: tr('btnBedtimeSleep') }];
       if (ev.canSnooze) {
-        buttons.push({ title: `再 ${snoozeMin} 分鐘` });
+        buttons.push({ title: tr('btnBedtimeSnooze', { min: snoozeMin }) });
       }
       const notifPrefix = ev.isPreview ? 'nightowl-bedtime-preview-' : 'nightowl-bedtime-';
       await chrome.notifications.create(`${notifPrefix}${ev.createdAt}`, {
         type: 'basic',
         iconUrl,
-        title: '夜梟小夥伴：該準備睡覺囉 🌙',
+        title: tr('notifBedtimeTitle'),
         message: ev.isPreview
-          ? `這是睡覺提醒預覽（排程 ${ev.bedtimeStr}）。早點休息明天更有精神！`
-          : `已經到你設定的 ${ev.bedtimeStr} 睡覺時間了，收尾一下去休息吧！`,
+          ? tr('notifBedtimePreviewMsg', { time: ev.bedtimeStr })
+          : tr('notifBedtimeMsg', { time: ev.bedtimeStr }),
         priority: 2,
         requireInteraction: true,
         buttons,
@@ -274,8 +313,8 @@ async function createEventNotification(ev, settings) {
       await chrome.notifications.create(`nightowl-prebed-${ev.createdAt}`, {
         type: 'basic',
         iconUrl,
-        title: '夜梟小夥伴：快到睡覺時間了',
-        message: `距離 ${ev.bedtimeStr} 睡覺提醒還有 ${ev.preRemindMin} 分鐘，可以準備收尾囉。`,
+        title: tr('notifPreBedTitle'),
+        message: tr('notifPreBedMsg', { time: ev.bedtimeStr, min: ev.preRemindMin }),
         priority: 1,
       });
       return;
@@ -285,24 +324,25 @@ async function createEventNotification(ev, settings) {
       await chrome.notifications.create(`nightowl-break-${ev.createdAt}`, {
         type: 'basic',
         iconUrl,
-        title: '夜梟小夥伴：起來動一動吧 ☕',
-        message: `已經連續工作 ${ev.intervalMin || 60} 分鐘了，喝口水、看遠方休息一下！`,
+        title: tr('notifBreakTitle'),
+        message: tr('notifBreakMsg', { min: ev.intervalMin || 60 }),
         priority: 1,
         buttons: [
-          { title: '好，去走走' },
-          { title: '10 分鐘後再提醒' },
+          { title: tr('btnBreakOk') },
+          { title: tr('btnBreakSnooze') },
         ],
       });
       return;
     }
 
     if (ev.kind === 'timer') {
-      const note = ev.note ? `：${ev.note}` : '';
+      const sep = (lang === 'zh-TW' || lang === 'zh-CN') ? '：' : ': ';
+      const note = ev.note ? `${sep}${ev.note}` : '';
       await chrome.notifications.create(`nightowl-timer-${ev.createdAt}`, {
         type: 'basic',
         iconUrl,
-        title: `夜梟定時提醒時間到 ⏰`,
-        message: `你設定的計時器時間到了${note}`,
+        title: tr('notifTimerTitle'),
+        message: tr('notifTimerMsg', { note }),
         priority: 2,
         requireInteraction: true,
       });
@@ -315,10 +355,10 @@ async function createEventNotification(ev, settings) {
       await chrome.notifications.create(`nightowl-week-${ev.platform}-${ev.createdAt}`, {
         type: 'basic',
         iconUrl,
-        title: `${pname} 本週額度已達 ${pct}%`,
+        title: tr('notifWeekTitle', { plat: pname, pct }),
         message: ev.level >= 95
-          ? `${pname} 每週額度即將用完，建議先保存進度或切換平台。`
-          : `${pname} 本週已使用 ${pct}%，提醒你留意額度分配。`,
+          ? tr('notifWeekMsgHigh', { plat: pname, pct })
+          : tr('notifWeekMsgNorm', { plat: pname, pct }),
         priority: ev.level >= 95 ? 2 : 1,
       });
       return;
@@ -329,8 +369,8 @@ async function createEventNotification(ev, settings) {
       await chrome.notifications.create(`nightowl-reset-${ev.platform}-${ev.createdAt}`, {
         type: 'basic',
         iconUrl,
-        title: `${pname} 5 小時額度已補滿 ⚡`,
-        message: `${pname} 的 5 小時使用額度剛重置完畢，元氣滿滿！`,
+        title: tr('notifFiveTitle', { plat: pname }),
+        message: tr('notifFiveMsg', { plat: pname }),
         priority: 1,
       });
     }
@@ -731,6 +771,9 @@ chrome.runtime.onInstalled.addListener(async () => {
     await saveState(state);
     await syncAllSitesScript(state.settings);
     await runReconcile(nowMs, { isUserActive: true });
+    if (state.settings && state.settings.enabled) {
+      await injectIntoOpenTabs(AI_HOST_PATTERNS);
+    }
   } catch (err) {
     console.error('[NightOwl] onInstalled failed:', err);
   }
