@@ -1,0 +1,35 @@
+你現在要接手我在桌機開發到一半的 Chrome 擴充功能專案「NightOwl — AI Usage Companion & Bedtime Reminder（夜梟小夥伴）」。
+
+【一、專案取得方式】
+1. 優先用 Git 從我的私人儲存庫拉下來：
+   git clone https://github.com/cytwn/nightowl-chrome-extension.git
+   （若筆電未登入 GitHub CLI，可改用我 Google 雲端硬碟根目錄的 NightOwl-Chrome-Extension-Full-20261204.zip 解壓縮）
+2. 打開專案後，先閱讀根目錄的 LAPTOP-HANDOFF.md、README.md 與 CHROMEWEBSTORE.md，再開始動手。
+
+【二、已拍板定案的核心設計（請勿隨意推翻）】
+- 架構：Chrome Extension Manifest V3、100% 本機離線、零伺服器、零追蹤；原始桌面版程式不可更動。
+- 三大 AI 平台（已刻意精簡，不加其他站點）：GPT Codex（chatgpt.com，縮寫 CX）、Gemini（gemini.google.com，縮寫 GM）、Claude（claude.ai，縮寫 CL）。預設排序為 CX → GM → CL，並支援使用者自訂順序；另有可一鍵開關的全網站選用權限（optional_host_permissions）。
+- 視覺語意：貓頭鷹毛色＝7 天週用量（深藍 ≤40%／橘 41–70%／紅 71–95%／紅＋金光暈 >95%）；右腳小電池＝5 小時剩餘額度（無資料顯示 ?，絕不造假）；左腳徽章＝CX／GM／CL。
+- 介面風格：夜梟深藍旗艦風，Popup、旗艦版完整設定頁（Options）、防抖微型儀表板懸停泡泡框與貓頭鷹右鍵選單均採統一筆寬單色 SVG 線條圖示（不用卡通 emoji）。
+- 特色功能已全數實作並通過 16/16 單元測試：
+  1. 拖曳移動＋拖曳右下角縮放（72–260px）＋靠邊自動半透明收合＋選單一鍵「關閉浮動貓頭鷹」。
+  2. 完全自訂睡覺排程（平日／假日分開、台灣時間 UTC+8 換日、延後提醒時長與上限）、休息提醒、5/15/25🍅/45 分一鍵計時、多維度誠實版今日小結。
+  3. 多螢幕全螢幕貓頭鷹螢幕保護模式（system.display 權限＋screensaver/screensaver.html，雙螢幕自動錯開不同幕、任一螢幕按 Esc 全部同步關閉），貓頭鷹右上角有外觀一鍵啟動快捷鈕。
+  4. 螢幕保護目前內建 4 張 AI 電影插畫級貓頭鷹寬螢幕 WebP（assets/screensaver/scene-01..04.webp）搭配電影運鏡與粒子特效，並預留 Gemini（Veo）影片自動升級槽位（assets/screensaver/videos.json 與 scripts/sync-screensaver-videos.ps1）；4 張高解析原圖與影片提示詞在 store-assets/screensaver-originals/GEMINI-VIDEO-PROMPTS.md。
+
+【三、常用驗證與演示指令】
+- 單元測試：node --test tests/core.test.mjs tests/flight.test.mjs（目前 16/16 全過）
+- 本機互動演示台：python .\demo\serve.py 8765 → 開啟 http://127.0.0.1:8765/demo/index.html
+- 重新打包上架檔：powershell -ExecutionPolicy Bypass -File .\scripts\package-zip.ps1（產出 dist/nightowl-v1.0.0.zip）
+- 實機測試：Chrome 開 chrome://extensions/ → 開發人員模式 → 載入未封裝項目指向專案資料夾。
+
+【四、筆電端接下來可能要做的事（等我指示再執行）】
+1. 在我的真實 Chrome 實測：雙螢幕全螢幕螢幕保護、真實登入後的三大 AI 網站即時額度抓取。
+2. 把 store-assets/screensaver-originals/ 的 4 張原圖用 Gemini（Veo）轉成循環短片後，協助整合進 assets/screensaver/ 並執行 sync-screensaver-videos.ps1 測試。
+3. 上架 Chrome Web Store 前收尾：用最新旗艦版介面重拍 5 張 1280×800 商店截圖（store-assets/screenshots/01..05.png）、在 docs/privacy.html 與 CHROMEWEBSTORE.md 填入聯絡信箱、部署隱私政策網頁並打包最終版 ZIP。
+
+【五、合作規範】
+- 請全程使用繁體中文、白話少術語、先給結論再條列。
+- 刪除／覆蓋重要檔案、對外推送 GitHub 或發布上架前，一律先向我確認。
+
+請先幫我確認筆電上已順利取得並開啟這個專案，檢查檔案與測試（node --test）都正常後，向我回報就緒並等我下一步指示。
