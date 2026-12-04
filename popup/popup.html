@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>NightOwl — 夜梟小夥伴</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-shell">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-brand">
+        <div class="owl-avatar-wrap" id="owl-avatar-wrap">
+          <img
+            id="owl-preview-img"
+            class="owl-avatar"
+            alt="夜梟小夥伴目前狀態"
+            width="40"
+            height="40"
+          >
+        </div>
+        <div class="header-title-group">
+          <div class="header-title-row">
+            <h1 class="app-title">夜梟小夥伴</h1>
+            <span class="status-badge" id="status-badge" data-state="normal">正常</span>
+          </div>
+          <p class="header-subtitle" id="header-subtitle">載入狀態中…</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="btn-header-screensaver"
+          class="icon-btn"
+          aria-label="立即啟動貓頭鷹螢幕保護"
+          title="一鍵啟動貓頭鷹螢幕保護"
+        >
+          <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="btn-dnd"
+          class="icon-pill-btn"
+          aria-pressed="false"
+          title="切換勿擾模式"
+        >
+          <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span class="btn-label" id="btn-dnd-label">勿擾</span>
+        </button>
+        <button
+          type="button"
+          id="btn-open-options"
+          class="icon-btn"
+          aria-label="開啟完整設定"
+          title="開啟完整設定"
+        >
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="popup-main">
+      <!-- Sleep Reminder Quick Strip -->
+      <section class="card sleep-strip" id="sleep-strip" aria-label="睡覺提醒狀態">
+        <div class="sleep-strip-top">
+          <div class="sleep-info">
+            <span class="sleep-icon-box" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                <path d="M19 3v4"></path>
+                <path d="M21 5h-4"></path>
+              </svg>
+            </span>
+            <div class="sleep-text-group">
+              <div class="sleep-next-text" id="sleep-next-text">今晚 23:00 睡覺提醒</div>
+              <div class="sleep-meta-text" id="sleep-meta-text">可點擊右側調整時間</div>
+            </div>
+          </div>
+          <div class="sleep-controls">
+            <button type="button" id="btn-edit-sleep" class="link-btn">排程</button>
+            <label class="switch" title="開關睡覺提醒">
+              <input type="checkbox" id="toggle-sleep-enabled" role="switch" aria-label="啟用睡覺提醒">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Active Bedtime Fallback Actions (Critical for chrome:// tabs) -->
+        <div class="active-alert-bar" id="bedtime-active-bar" hidden>
+          <p class="active-alert-msg" id="bedtime-active-msg">夜深了，該準備休息囉！</p>
+          <div class="active-alert-actions">
+            <button type="button" id="btn-bedtime-sleep" class="btn-primary-sm">好，準備睡了</button>
+            <button type="button" id="btn-bedtime-snooze" class="btn-secondary-sm">再 15 分鐘</button>
+          </div>
+        </div>
+
+        <!-- Other Active Event Fallback (Break / Timer) -->
+        <div class="active-alert-bar active-alert-bar--info" id="other-event-bar" hidden>
+          <p class="active-alert-msg" id="other-event-msg"></p>
+          <div class="active-alert-actions">
+            <button type="button" id="btn-event-primary" class="btn-primary-sm">知道了</button>
+            <button type="button" id="btn-event-secondary" class="btn-secondary-sm" hidden>稍後再說</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Multi-Platform Usage Cards -->
+      <section class="section-block" aria-labelledby="usage-heading">
+        <div class="section-header">
+          <h2 class="section-title" id="usage-heading">AI 平台用量</h2>
+          <div class="section-header-actions">
+            <button type="button" id="btn-reorder-platforms" class="chip-action-btn" aria-pressed="false" title="調整平台卡片順序">
+              <span aria-hidden="true">↕</span>
+              <span id="btn-reorder-label">調整順序</span>
+            </button>
+            <button type="button" id="btn-refresh-usage" class="chip-action-btn">
+              <span aria-hidden="true">↻</span>
+              <span>立即更新用量</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="platform-grid" id="platform-grid">
+          <!-- GPT Codex Card (Default #1) -->
+          <article class="platform-card" data-platform="codex" id="card-codex">
+            <div class="platform-card-head">
+              <div class="platform-id">
+                <span class="platform-badge platform-badge--codex">CX</span>
+                <span class="platform-name">GPT Codex</span>
+              </div>
+              <span class="freshness-badge" data-role="freshness" data-quality="pending">待同步</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">5h 剩餘</span>
+              <div class="battery-mini" data-role="five-bar-wrap" aria-hidden="true">
+                <div class="battery-fill" data-role="five-fill"></div>
+              </div>
+              <span class="metric-val" data-role="five-val">?</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">7d 已用</span>
+              <div class="week-bar-mini" aria-hidden="true">
+                <div class="week-fill" data-role="week-fill"></div>
+              </div>
+              <span class="week-val-wrap">
+                <span class="tier-dot" data-role="tier-dot" data-tier="gray"></span>
+                <span class="metric-val" data-role="week-val">?</span>
+              </span>
+            </div>
+            <div class="platform-card-foot">
+              <span class="reset-text" data-role="reset-text">尚未同步</span>
+              <button type="button" class="card-link-btn" data-open-url="https://chatgpt.com/codex">開啟 ↗</button>
+            </div>
+            <div class="card-order-bar" data-role="order-bar" hidden>
+              <button type="button" class="order-move-btn" data-move-dir="-1" data-platform-id="codex">← 往前</button>
+              <span class="order-rank-tag" data-role="rank-tag">#1</span>
+              <button type="button" class="order-move-btn" data-move-dir="1" data-platform-id="codex">往後 →</button>
+            </div>
+          </article>
+
+          <!-- Gemini Card (Default #2) -->
+          <article class="platform-card" data-platform="gemini" id="card-gemini">
+            <div class="platform-card-head">
+              <div class="platform-id">
+                <span class="platform-badge platform-badge--gemini">GM</span>
+                <span class="platform-name">Gemini</span>
+              </div>
+              <span class="freshness-badge" data-role="freshness" data-quality="pending">待同步</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">5h 剩餘</span>
+              <div class="battery-mini" data-role="five-bar-wrap" aria-hidden="true">
+                <div class="battery-fill" data-role="five-fill"></div>
+              </div>
+              <span class="metric-val" data-role="five-val">?</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">7d 已用</span>
+              <div class="week-bar-mini" aria-hidden="true">
+                <div class="week-fill" data-role="week-fill"></div>
+              </div>
+              <span class="week-val-wrap">
+                <span class="tier-dot" data-role="tier-dot" data-tier="gray"></span>
+                <span class="metric-val" data-role="week-val">?</span>
+              </span>
+            </div>
+            <div class="platform-card-foot">
+              <span class="reset-text" data-role="reset-text">開啟用量頁同步</span>
+              <button type="button" class="card-link-btn" data-open-url="https://gemini.google.com/">同步 ↗</button>
+            </div>
+            <div class="card-order-bar" data-role="order-bar" hidden>
+              <button type="button" class="order-move-btn" data-move-dir="-1" data-platform-id="gemini">← 往前</button>
+              <span class="order-rank-tag" data-role="rank-tag">#2</span>
+              <button type="button" class="order-move-btn" data-move-dir="1" data-platform-id="gemini">往後 →</button>
+            </div>
+          </article>
+
+          <!-- Claude Card (Default #3) -->
+          <article class="platform-card" data-platform="claude" id="card-claude">
+            <div class="platform-card-head">
+              <div class="platform-id">
+                <span class="platform-badge platform-badge--claude">CL</span>
+                <span class="platform-name">Claude</span>
+              </div>
+              <span class="freshness-badge" data-role="freshness" data-quality="pending">待同步</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">5h 剩餘</span>
+              <div class="battery-mini" data-role="five-bar-wrap" aria-hidden="true">
+                <div class="battery-fill" data-role="five-fill"></div>
+              </div>
+              <span class="metric-val" data-role="five-val">?</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">7d 已用</span>
+              <div class="week-bar-mini" aria-hidden="true">
+                <div class="week-fill" data-role="week-fill"></div>
+              </div>
+              <span class="week-val-wrap">
+                <span class="tier-dot" data-role="tier-dot" data-tier="gray"></span>
+                <span class="metric-val" data-role="week-val">?</span>
+              </span>
+            </div>
+            <div class="platform-card-foot">
+              <span class="reset-text" data-role="reset-text">尚未同步</span>
+              <button type="button" class="card-link-btn" data-open-url="https://claude.ai/">開啟 ↗</button>
+            </div>
+            <div class="card-order-bar" data-role="order-bar" hidden>
+              <button type="button" class="order-move-btn" data-move-dir="-1" data-platform-id="claude">← 往前</button>
+              <span class="order-rank-tag" data-role="rank-tag">#3</span>
+              <button type="button" class="order-move-btn" data-move-dir="1" data-platform-id="claude">往後 →</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Owl Size Quick Control -->
+      <section class="card size-card" aria-labelledby="size-heading">
+        <div class="size-head">
+          <label for="slider-owl-size" class="size-title" id="size-heading">貓頭鷹大小</label>
+          <div class="size-presets" role="group" aria-label="預設尺寸">
+            <button type="button" class="pill-btn" data-size-preset="96">小 96</button>
+            <button type="button" class="pill-btn" data-size-preset="130">標準 130</button>
+            <button type="button" class="pill-btn" data-size-preset="176">大 176</button>
+          </div>
+          <span class="size-readout" id="owl-size-readout">130px</span>
+        </div>
+        <input
+          type="range"
+          id="slider-owl-size"
+          class="size-slider"
+          min="72"
+          max="260"
+          step="2"
+          value="130"
+          aria-label="調整貓頭鷹像素大小"
+        >
+      </section>
+
+      <!-- Quick Controls & Toggles -->
+      <section class="card controls-card" aria-label="快捷開關與功能">
+        <div class="toggle-list">
+          <div class="toggle-row">
+            <div class="toggle-label-group">
+              <span class="toggle-title">顯示浮動貓頭鷹</span>
+              <span class="toggle-desc">在支援的網頁顯示陪伴貓頭鷹</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-owl-enabled" role="switch" aria-label="顯示浮動貓頭鷹">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-label-group">
+              <span class="toggle-title">靠邊自動半透明收合</span>
+              <span class="toggle-desc">停在螢幕邊緣時自動半透明縮邊，滑鼠移入即展開</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-edge-autohide" role="switch" aria-label="靠邊自動半透明收合">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-label-group">
+              <span class="toggle-title">在所有 Chrome 網頁顯示貓頭鷹</span>
+              <span class="toggle-desc" id="all-sites-desc">僅需授權一次，隨時可關閉</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-all-sites" role="switch" aria-label="在所有 Chrome 網頁顯示貓頭鷹">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="quick-btn-grid">
+          <button type="button" id="btn-reset-break" class="action-tile-btn">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+              <line x1="6" y1="2" x2="6" y2="4"></line>
+              <line x1="10" y1="2" x2="10" y2="4"></line>
+              <line x1="14" y1="2" x2="14" y2="4"></line>
+            </svg>
+            <span>休息重計</span>
+          </button>
+          <button type="button" id="btn-test-flight" class="action-tile-btn">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+              <line x1="16" y1="8" x2="2" y2="22"></line>
+              <line x1="17.5" y1="15" x2="9" y2="15"></line>
+            </svg>
+            <span>飛一圈測試</span>
+          </button>
+          <button type="button" id="btn-daily-summary" class="action-tile-btn">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>今日總結</span>
+          </button>
+          <button type="button" id="btn-screensaver" class="action-tile-btn">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span>螢幕保護</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Quick Custom Timer -->
+      <section class="card timer-card" aria-labelledby="timer-heading">
+        <div class="timer-head">
+          <h2 class="section-title" id="timer-heading">快速計時器</h2>
+          <span class="timer-hint">一鍵倒數或輸入分鐘／時間</span>
+        </div>
+        <div class="timer-presets" role="group" aria-label="常用計時快捷鈕">
+          <button type="button" class="timer-preset-btn" data-timer-min="5" data-timer-note="5 分鐘提醒">5 分</button>
+          <button type="button" class="timer-preset-btn" data-timer-min="15" data-timer-note="15 分鐘提醒">15 分</button>
+          <button type="button" class="timer-preset-btn timer-preset-btn--pomo" data-timer-min="25" data-timer-note="番茄鐘專注">25 分 🍅</button>
+          <button type="button" class="timer-preset-btn" data-timer-min="45" data-timer-note="45 分鐘提醒">45 分</button>
+        </div>
+        <form id="timer-form" class="timer-form" novalidate>
+          <input
+            type="text"
+            id="timer-input"
+            class="text-input timer-val-input"
+            placeholder="25 或 17:30"
+            maxlength="8"
+            aria-label="計時分鐘數或目標時間"
+          >
+          <input
+            type="text"
+            id="timer-note"
+            class="text-input timer-note-input"
+            placeholder="備註（選填）"
+            maxlength="24"
+            aria-label="計時器備註"
+          >
+          <button type="submit" class="btn-primary-sm" id="btn-add-timer">新增</button>
+        </form>
+        <ul class="timer-list" id="timer-list" aria-live="polite"></ul>
+      </section>
+    </main>
+
+    <!-- Subtle Status Feedback Toast -->
+    <div class="toast-bar" id="toast-bar" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="../shared/constants.js"></script>
+  <script src="../shared/schedule-utils.js"></script>
+  <script src="../shared/storage-schema.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

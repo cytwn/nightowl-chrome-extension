@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NightOwl 夜梟小夥伴 — 實機互動演示台</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei UI", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f5f4ef;
+      color: #1f2430;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .demo-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #161d31;
+      color: #eef2ff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+    }
+    .demo-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      margin-right: 4px;
+    }
+    .demo-brand img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+    }
+    .demo-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-left: 10px;
+      border-left: 1px solid rgba(255,255,255,0.16);
+    }
+    .demo-group-label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-right: 2px;
+    }
+    .demo-btn {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #f8fafc;
+      font-size: 12px;
+      font-family: inherit;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .demo-btn:hover {
+      background: rgba(255,255,255,0.18);
+      border-color: rgba(255,255,255,0.38);
+    }
+    .demo-btn:active { transform: scale(0.97); }
+    .demo-btn.is-active {
+      background: #e8742a;
+      border-color: #f59e0b;
+      color: #fff;
+      font-weight: 600;
+    }
+    .demo-btn--accent {
+      background: #2563eb;
+      border-color: #3b82f6;
+      font-weight: 600;
+    }
+    .demo-btn--accent:hover { background: #1d4ed8; }
+    .demo-notice {
+      margin-left: auto;
+      font-size: 12px;
+      color: #fde68a;
+      max-width: 340px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .demo-main {
+      flex: 1;
+      display: flex;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* Simulated AI Workspace View */
+    .workspace-view {
+      flex: 1;
+      display: flex;
+      min-height: 100%;
+    }
+    .mock-sidebar {
+      width: 220px;
+      background: #eceae2;
+      border-right: 1px solid #dedad0;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mock-nav-pill {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #3f4654;
+      background: rgba(255,255,255,0.55);
+    }
+    .mock-nav-pill.active {
+      background: #fff;
+      font-weight: 700;
+      color: #1e2a48;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .mock-chat-area {
+      flex: 1;
+      padding: 24px 36px 120px;
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .mock-header-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #e2dfd6;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e2a48;
+    }
+    .mock-guide-card {
+      background: #fff;
+      border: 1px solid #e4e1d8;
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 2px 12px rgba(30, 42, 72, 0.05);
+      line-height: 1.7;
+    }
+    .mock-guide-card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: #1e2a48;
+    }
+    .mock-guide-card ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      font-size: 14px;
+    }
+    .mock-guide-card li { margin-bottom: 6px; }
+    .mock-composer {
+      margin-top: auto;
+      background: #fff;
+      border: 1px solid #d9d5cb;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .mock-composer input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      font-family: inherit;
+      background: transparent;
+    }
+    .mock-composer button {
+      border: none;
+      background: #d97757;
+      color: #fff;
+      padding: 7px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Popup Drawer Overlay */
+    .popup-drawer {
+      position: fixed;
+      top: 62px;
+      right: 20px;
+      z-index: 90;
+      width: 396px;
+      height: 596px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(30, 42, 72, 0.18);
+      background: #fff;
+      display: none;
+    }
+    .popup-drawer.open { display: block; }
+    .popup-drawer iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Options Full View */
+    .options-view {
+      display: none;
+      flex: 1;
+      min-height: calc(100vh - 56px);
+      background: #f8fafc;
+    }
+    .options-view.open { display: flex; }
+    .options-view iframe {
+      width: 100%;
+      min-height: calc(100vh - 56px);
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="demo-bar">
+    <div class="demo-brand">
+      <img src="/icons/icon-48.png" alt="NightOwl">
+      <span>NightOwl 實機互動演示台</span>
+    </div>
+
+    <div class="demo-group">
+      <span class="demo-group-label">檢視：</span>
+      <button type="button" class="demo-btn is-active" id="tab-workspace">💬 AI 工作區</button>
+      <button type="button" class="demo-btn demo-btn--accent" id="tab-popup">🎛️ 工具列面板 (Popup)</button>
+      <button type="button" class="demo-btn" id="tab-options">⚙️ 完整設定頁 (Options)</button>
+    </div>
+
+    <div class="demo-group">
+      <span class="demo-group-label">模擬網站（左腳徽章）：</span>
+      <button type="button" class="demo-btn is-active" data-platform="codex">CX Codex</button>
+      <button type="button" class="demo-btn" data-platform="gemini">GM Gemini</button>
+      <button type="button" class="demo-btn" data-platform="claude">CL Claude</button>
+    </div>
+
+    <div class="demo-group">
+      <span class="demo-group-label">週用量（毛色）：</span>
+      <button type="button" class="demo-btn is-active" data-week-used="34">34% 藍</button>
+      <button type="button" class="demo-btn" data-week-used="58">58% 橘</button>
+      <button type="button" class="demo-btn" data-week-used="82">82% 紅</button>
+      <button type="button" class="demo-btn" data-week-used="97">97% 紅+金光暈</button>
+    </div>
+
+    <div class="demo-group">
+      <span class="demo-group-label">5h 剩餘（右腳電池）：</span>
+      <button type="button" class="demo-btn is-active" data-five-left="78">剩 78%</button>
+      <button type="button" class="demo-btn" data-five-left="42">剩 42%</button>
+      <button type="button" class="demo-btn" data-five-left="8">剩 8% 閃爍</button>
+    </div>
+
+    <div class="demo-group">
+      <span class="demo-group-label">觸發互動：</span>
+      <button type="button" class="demo-btn" data-scene="flight">🦉 飛一圈</button>
+      <button type="button" class="demo-btn" data-scene="bedtime">🛌 睡覺提醒</button>
+      <button type="button" class="demo-btn" data-scene="break">☕ 休息提醒</button>
+      <button type="button" class="demo-btn" data-scene="timer">⏰ 鬧鐘</button>
+      <button type="button" class="demo-btn" data-scene="cheer">⚡ 滿血歡呼</button>
+      <button type="button" class="demo-btn" data-scene="summary">📊 今日總結</button>
+      <button type="button" class="demo-btn" data-scene="screensaver">🌌 螢幕保護</button>
+      <button type="button" class="demo-btn" data-scene="hoot">🔊 咕咕聲</button>
+    </div>
+
+    <div class="demo-notice" id="demo-notice">右下角即為真實浮動貓頭鷹，可直接拖曳移動與縮放！</div>
+  </header>
+
+  <main class="demo-main">
+    <section class="workspace-view" id="view-workspace">
+      <aside class="mock-sidebar">
+        <div class="mock-nav-pill active">跨平台 AI 額度監控演示</div>
+        <div class="mock-nav-pill">深耕計畫會議摘要</div>
+        <div class="mock-nav-pill">報部資料欄位檢查</div>
+        <div class="mock-nav-pill">本週行程與提醒</div>
+      </aside>
+
+      <div class="mock-chat-area">
+        <div class="mock-header-tag" id="mock-platform-banner">🟠 Claude · 模擬 AI 工作區（Shadow DOM 真實擴充功能運行中）</div>
+
+        <div class="mock-guide-card">
+          <h2>歡迎直接試玩 NightOwl 夜梟小夥伴（質感升級版）</h2>
+          <ul>
+            <li><strong>🌌 一鍵貓頭鷹螢幕保護（外觀快捷鍵）</strong>：直接點擊貓頭鷹<strong>右上角深藍螢幕圖示鈕</strong>，立刻讓滿螢幕貓頭鷹飛翔與棲息守護畫面（點畫面任一處或按 <strong>Esc</strong> 結束）；工具列面板頂端與選單也可一鍵啟動！</li>
+            <li><strong>🧲 靠邊自動半透明收合</strong>：滑鼠移離右下角貓頭鷹約 <strong>2.5 秒</strong>自動半透明縮向邊緣不擋按鈕，移回立刻平滑展開！</li>
+            <li><strong>⏱️ 常用計時一鍵開始</strong>：點「<strong>🎛️ 工具列面板</strong>」或貓頭鷹選單「設定計時器…」，直接一鍵啟動 <strong>5 分 / 15 分 / 25 分 🍅 / 45 分</strong>！</li>
+            <li><strong>📐 自由移動、縮放與快速關閉</strong>：按住貓頭鷹拖曳移動、右下角圓點拖曳縮放（72–260px）；點貓頭鷹開啟選單即可切換大小或一鍵「<strong>關閉浮動貓頭鷹</strong>」。</li>
+            <li><strong>🎯 精簡三平台 AI 額度（CX / GM / CL）</strong>：預設依 <strong>GPT Codex (CX) → Gemini (GM) → Claude (CL)</strong> 排序且支援自訂順序，毛色代表 7 天週用量、右腳電池代表 5 小時剩餘額度。</li>
+          </ul>
+        </div>
+
+        <div class="mock-composer">
+          <input type="text" placeholder="試著在這裡打字，再去點貓頭鷹選單——游標完全不會被搶走…" aria-label="模擬 AI 對話輸入框">
+          <button type="button" id="mock-send-btn">傳送</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="options-view" id="view-options">
+      <iframe id="frame-options" title="NightOwl 完整設定頁"></iframe>
+    </section>
+  </main>
+
+  <div class="popup-drawer" id="popup-drawer">
+    <iframe id="frame-popup" title="NightOwl 工具列彈出面板"></iframe>
+  </div>
+
+  <!-- Load REAL NightOwl extension code unmodified -->
+  <script src="/shared/constants.js"></script>
+  <script src="/shared/schedule-utils.js"></script>
+  <script src="/shared/storage-schema.js"></script>
+  <script src="/background/brain.js"></script>
+  <script src="/demo/chrome-shim.js"></script>
+  <script src="/content/owl-flight.js"></script>
+  <script src="/content/owl-screensaver.js"></script>
+  <script src="/content/owl-renderer.js"></script>
+  <script src="/content/owl-host.js"></script>
+  <script src="/demo/demo.js"></script>
+</body>
+</html>

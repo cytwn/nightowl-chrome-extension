@@ -1,0 +1,83 @@
+{
+  "manifest_version": 3,
+  "name": "NightOwl — AI Usage Companion & Bedtime Reminder",
+  "short_name": "NightOwl",
+  "version": "1.0.0",
+  "description": "A floating owl companion that displays your AI usage limits, hourly break alerts, and customizable bedtime reminders.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "scripting",
+    "idle",
+    "offscreen",
+    "system.display"
+  ],
+  "host_permissions": [
+    "https://claude.ai/*",
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "NightOwl — 夜梟小夥伴",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://claude.ai/*",
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "shared/constants.js",
+        "shared/schedule-utils.js",
+        "content/owl-flight.js",
+        "content/adapters/claude.js",
+        "content/adapters/codex.js",
+        "content/adapters/gemini.js",
+        "content/owl-screensaver.js",
+        "content/owl-renderer.js",
+        "content/owl-host.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/owl/*/*.webp",
+        "assets/screensaver/*",
+        "icons/*.png"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "use_dynamic_url": true
+    }
+  ]
+}
